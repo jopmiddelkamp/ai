@@ -5,7 +5,7 @@ set -uo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 
-for s in bro brief deepen pr-comment-style \
+for s in bro brief deepen pr-comment-style pr-reply \
          business-coach research writing-readable-code \
          compliance dry-principles kiss-principles owasp solid-principles; do
   assert_file "$repo/skills/$s/SKILL.md" "skills/$s/SKILL.md exists"

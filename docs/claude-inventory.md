@@ -24,6 +24,7 @@ are not symlinked into `~/.claude/skills`.
 | `owasp` | own | yes, `skills/owasp` |
 | `plugin-scout` | own | yes, `skills/plugin-scout` |
 | `pr-enrich` | own | yes, `skills/pr-enrich` |
+| `pr-reply` | own | yes, `skills/pr-reply` |
 | `solid-principles` | own | yes, `skills/solid-principles` |
 | `writing-readable-code` | own | yes, `skills/writing-readable-code` |
 
