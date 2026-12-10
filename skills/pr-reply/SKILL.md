@@ -1,6 +1,6 @@
 ---
 name: pr-reply
-description: Use when the user wants to answer the review findings on a pull request they authored, thread by thread, on GitHub. Triggers on "reply to the review", "answer the PR comments", "draft replies for {name}", "respond to the review findings", "which review comments are resolved", and on Dutch requests such as "reageer op de review", "beantwoord de PR-comments", "schrijf reacties voor {naam}". Not for writing a new review or a single fresh comment; ai:pr-comment-style covers that.
+description: Use when the user wants to answer the review findings on a pull request they authored, thread by thread, on GitHub. Triggers on "reply to the review", "answer the PR comments", "draft replies for {name}", "respond to the review findings", "which review comments are resolved", and on Dutch requests such as "reageer op de review", "beantwoord de PR-comments", "schrijf reacties voor {naam}". Not for writing a new review or a single fresh comment; ai:pr-comment-style covers that. Not for review comments that are not acted on yet and need a fix decision first; ai:pr-address-review covers that.
 ---
 
 # Reply to review findings
