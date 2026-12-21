@@ -14,7 +14,7 @@ A PR template is a list of instructions from the team. Tools such as gflow paste
 
 - **Evidence or leave it open.** Tick a checklist box only after you verified it in this session: a command you ran, a file you read, a diff you checked. Otherwise leave it unticked and list it in the report.
 - **Never invent data.** A placeholder you cannot fill from a real source stays open and goes to the user as a question.
-- **Keep the template.** Keep headings, order, and HTML comments (`<!-- ... -->`). Replace placeholders and empty sections with content. Do not delete a section because it is hard to fill.
+- **Keep the template.** Keep headings, order, and HTML comments (`<!-- ... -->`). Remove an HTML comment only when it asks for that itself, for example "remove this comment when you fill it in", and only after you did what it asks. Replace placeholders and empty sections with content. Do not delete a section because it is hard to fill.
 - **Ask before outward writes outside the PR.** Linking a card, commenting on a card, moving a card, and creating a card each need the user's yes. Updating the body of the PR this session just created does not.
 - **The user's language for questions, the template's language for the PR.**
 
