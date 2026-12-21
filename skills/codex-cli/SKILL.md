@@ -2,7 +2,7 @@
 name: codex-cli
 description: "How to run the OpenAI Codex CLI (`codex`) from another agent: non-interactive runs with `codex exec`, code reviews with `codex review`, read-only sandboxing, and capturing the final answer to a file. Use whenever you are about to call `codex` from a shell, or when the user says 'ask codex', 'run codex', 'let codex review this'. For asking a second model for its view on a decision, use the second-opinion skill, which calls this one."
 metadata:
-  verified-version: "codex-cli 0.178.0"
+  verified-version: "codex-cli 0.179.0"
   verified-on: "2026-12-21"
 ---
 
@@ -31,7 +31,7 @@ codex exec --sandbox read-only --ephemeral -C /abs/path/to/repo \
 - Outside a git repo, add `--skip-git-repo-check`.
 - `-m <model>` picks a model. Leave it out to use the user's default.
 - `-c model_reasoning_effort=<level>` sets reasoning effort for this run: `low`, `medium`, `high`, `xhigh`, or `max`. There is no dedicated flag. The help marks `-c` as deprecated, but it works on `codex exec` (tested). `codex review` accepts `-c` too.
-- `--search` turns on live web search, when the question needs current outside facts.
+- `--search` turns on live web search, when the question needs current outside facts. It is a top-level flag: put it **before** `exec` (`codex --search exec ...`). `codex exec --search` fails.
 - `--output-schema <file>` forces the final answer into a JSON Schema shape. Give an **absolute** path. To be safe, set `additionalProperties: false` and list every property in `required` (the shape that was tested). Not supported with `codex review`.
 
 ## Review changes
