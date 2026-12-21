@@ -5,11 +5,11 @@ description: "Refine a plan in rounds with outside models (OpenAI Codex through 
 
 # Plan consensus
 
-Claude is the **author** of the plan. Codex and Antigravity (with a Gemini model) are the **reviewers**. Each round, the reviewers judge the current plan independently, and Claude fixes it or refuses a point with evidence. The loop ends when every reviewer approves, when the round limit is reached, or when it goes in circles.
+Claude is the **author** of the plan. The user picks the **reviewers**: Codex, Antigravity (with a Gemini model), or both. Each round, the reviewers judge the current plan independently, and Claude fixes it or refuses a point with evidence. The loop ends when every reviewer approves, when the round limit is reached, or when it goes in circles.
 
 ```mermaid
 flowchart TD
-  A[Ask rounds and effort] --> B[Run reviewers in parallel]
+  A[Ask reviewers, rounds, effort] --> B[Run reviewers in parallel]
   B --> C{All approve, no open blocking issue?}
   C -- yes --> D[Final report]
   C -- no --> E{Circle found?}
@@ -20,17 +20,27 @@ flowchart TD
   H --> B
 ```
 
-## 1. Ask two questions
+## 1. Ask the setup questions
 
-Ask both in one AskUserQuestion call when that tool is available. Skip a question the user already answered.
+Use the AskUserQuestion tool when it is available. Skip a question the user already answered. Ask in two calls, because the effort questions depend on the chosen reviewers.
+
+**Call 1**, two separate questions:
 
 | Question | Options, in this order |
 |---|---|
+| Which reviewers? (`multiSelect: true`) | `Codex (Recommended)`, `Antigravity` |
 | How many rounds? | `10` (recommended), `3`, `unlimited`; the user can type another number |
-| Which effort level? | `high` (recommended), `medium`, `xhigh`, `max`; the user can type another level |
 
+**Call 2**, one question per chosen reviewer:
+
+| Question | Options, in this order |
+|---|---|
+| Which effort level for <reviewer>? | `high` (recommended), `medium`, `xhigh`, `max`; the user can type another level |
+
+- Codex is the default reviewer. If the user picks nothing, use Codex only.
+- A user who names the models ("Codex and Gemini") has answered the reviewer question.
 - **Unlimited** still stops on approval or on a circle.
-- Use the effort level for every reviewer run, with the flags from the second-opinion skill. Do not ask about effort again inside the loop.
+- Pass each reviewer its own effort level, with the flags from the second-opinion skill. Do not ask about reviewers or effort again inside the loop.
 
 ## 2. Set up
 
@@ -38,7 +48,7 @@ Ask both in one AskUserQuestion call when that tool is available. Skip a questio
 2. Make a run folder in the scratchpad: `<scratch>/plan-consensus-<timestamp>/`.
 3. Write the plan to `plan-v1.md` there. If the plan lives in a repo file, copy it. Never edit the user's file until the loop ends and the user agrees.
 4. Create `issues.md`, the issue log: one row per issue with id, reviewer, severity, problem, status, and the round of each status change. Statuses: `open`, `fixed`, `refused`, `withdrawn`.
-5. If a CLI is missing, tell the user and continue with the other one. With zero reviewers, stop.
+5. If the CLI of a chosen reviewer is missing, tell the user and continue with the others. With zero reviewers, stop.
 
 ## 3. Run one round
 
@@ -47,17 +57,17 @@ Write `round-N-prompt.md`. It holds, in this order:
 1. The task: "Review this plan. Do not change any files. Answer only in the required JSON shape. Use REJECT if any blocking issue is open. Give each new issue an id that starts with your name, such as `codex-4` or `agy-2`."
 2. The goal and constraints of the plan, and the repo path and file paths to read.
 3. The current plan, `plan-vN.md`.
-4. From round 2: the issue log, and Claude's answer to each issue. Each reviewer answers its own earlier issues in `responses` (`resolved`, `still_open`, or `withdrawn`), and may also comment on the other reviewer's issues.
+4. From round 2: the issue log, and Claude's answer to each issue. Each reviewer answers its own earlier issues in `responses` (`resolved`, `still_open`, or `withdrawn`), and may also comment on the other reviewers' issues.
 
-Run both reviewers in parallel, in the background, from the repo folder. Both force their answer into [verdict.schema.json](verdict.schema.json). Use its absolute path:
+Run the chosen reviewers in parallel, in the background, from the repo folder. Each forces their answer into [verdict.schema.json](verdict.schema.json). Use its absolute path:
 
 ```bash
 SCHEMA=<absolute path to this skill>/verdict.schema.json
-codex exec --sandbox read-only --ephemeral -C <repo> -c model_reasoning_effort=<effort> \
+codex exec --sandbox read-only --ephemeral -C <repo> -c model_reasoning_effort=<codex effort> \
   --output-schema "$SCHEMA" -o <run>/round-N-codex.json - < <run>/round-N-prompt.md \
   > <run>/round-N-codex.log 2>&1
 
-cd <repo> && agy --print-timeout 900s --model <gemini id> --effort <effort> \
+cd <repo> && agy --print-timeout 900s --model <gemini id> --effort <agy effort> \
   --json-schema "$SCHEMA" --output-format json -p "$(cat <run>/round-N-prompt.md)" \
   > <run>/round-N-agy.json 2> <run>/round-N-agy.err
 ```
@@ -68,7 +78,7 @@ cd <repo> && agy --print-timeout 900s --model <gemini id> --effort <effort> \
 
 ## 4. Decide after each round
 
-Update `issues.md` from both answers first.
+Update `issues.md` from all answers first.
 
 - **Merge duplicates.** When two reviewers raise the same problem under different ids, keep one row that lists both ids. Count it once.
 - **Highest severity wins.** When one reviewer calls an issue blocking and the other calls it a nit, it is blocking.
@@ -112,5 +122,7 @@ After the user decides, write it into the issue log as a fact. Continue the loop
 **Refused, with evidence:** [issue id, reason]
 **Final plan:** <run>/plan-vN.md
 ```
+
+Leave out the column of a reviewer you did not run.
 
 Then ask whether to apply the final plan to the user's file, or to start the work. Run `git status` in the repo. If a reviewer changed files, tell the user and do not keep the changes without asking.

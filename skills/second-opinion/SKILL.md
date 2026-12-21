@@ -7,26 +7,31 @@ description: "Get a second opinion from another AI agent (OpenAI Codex through t
 
 Ask another agent the same question, without your answer attached, then compare. The value is an **independent** view. A prompt that hands over your conclusion gets your conclusion back.
 
-## 1. Pick the agent
+## 1. Ask which agents
 
-| The user said | Use |
+Ask the user before any run. Use the AskUserQuestion tool when it is available, with `multiSelect: true`:
+
+| Option, in this order | Agent |
 |---|---|
-| "codex", "OpenAI", "GPT" | Codex only |
-| "agy", "Antigravity", "Gemini" | Antigravity only |
-| nothing specific | both, in parallel |
+| `Codex (Recommended)` | OpenAI Codex through `codex` |
+| `Antigravity` | Google Gemini through `agy` |
 
-## 2. Pick the effort level
+- Codex is the default. If the user picks nothing, use Codex only.
+- Skip the question when the user already named the agents: "codex", "OpenAI", "GPT" means Codex; "agy", "Antigravity", "Gemini" means Antigravity.
+- When another skill calls this one with a list of agents, use that list and do not ask again.
 
-Ask the user once, before any run, unless they already named a level. Use the AskUserQuestion tool when it is available. Options, in this order: `high` (recommended), `medium`, `xhigh`, `max`. The user can type another level, such as `low`.
+## 2. Ask the effort level per agent
 
-Pass the same level to every agent:
+After the agents are known, ask one effort question per chosen agent, all in one AskUserQuestion call. Skip the question for an agent when the user already named its level. Options, in this order: `high` (recommended), `medium`, `xhigh`, `max`. The user can type another level, such as `low`.
+
+Pass each agent its own level:
 
 | Agent | Flag |
 |---|---|
 | Codex | `-c model_reasoning_effort=<level>` |
 | Antigravity | `--effort <level>` |
 
-When another skill calls this one with an effort level, use that level and do not ask again.
+When another skill calls this one with effort levels, use those levels and do not ask again.
 
 Before the first call, read the matching skill for the exact commands: `codex-cli` for Codex, `agy-cli` for Antigravity. If a CLI is missing (`command -v codex` or `command -v agy` fails), tell the user and use the other one.
 
@@ -60,7 +65,7 @@ Rules for the prompt:
 
 ## 4. Run the agents
 
-Run each agent read-only, in the background, with its answer written to its own file. Start both in the same message when you use both. Wait for the notifications. Do not poll.
+Run each chosen agent read-only, in the background, with its answer written to its own file. Start all chosen agents in the same message. Wait for the notifications. Do not poll.
 
 ## 5. Compare and report
 
