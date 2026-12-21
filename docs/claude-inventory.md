@@ -28,6 +28,11 @@ are not symlinked into `~/.claude/skills`.
 | `pr-reply` | own | yes, `skills/pr-reply` |
 | `solid-principles` | own | yes, `skills/solid-principles` |
 | `writing-readable-code` | own | yes, `skills/writing-readable-code` |
+| `second-opinion` | own | yes, `skills/second-opinion` |
+| `plan-consensus` | own | yes, `skills/plan-consensus` |
+| `codex-cli` | own | yes, `skills/codex-cli` |
+| `agy-cli` | own | yes, `skills/agy-cli` |
+| `update-agent-clis` | own | yes, `skills/update-agent-clis` |
 
 Removed on 2026-09-10: `sync-upstream` and `sync-mcp` (nothing is copied from
 other repos any more; other people's skills are plugins) and
