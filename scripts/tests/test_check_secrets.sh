@@ -65,6 +65,12 @@ bash "$stage_repo/scripts/check-secrets.sh" --staged >/dev/null 2>&1
 assert_rc 1 $? "--staged reads the index, not the working tree"
 rm -rf "$stage_repo"
 
+# An allowlisted string that starts with a dash (a CLI flag) must not be read
+# as a grep option.
+printf 'Never pass `--dangerously-bypass-approvals-and-sandbox`.\n' >"$tmp/flag.md"
+bash "$script" "$tmp/flag.md" >/dev/null 2>&1
+assert_rc 0 $? "an allowlisted string that starts with a dash passes"
+
 # The path: entries must stay, or the guard cannot commit its own tests.
 for pth in scripts/tests/test_check_secrets.sh docs/superpowers/plans/2026-09-01-ai-config-repo.md; do
   if grep -qxF "path:$pth" "$repo/scripts/secret-allowlist.txt"; then

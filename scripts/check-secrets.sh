@@ -68,7 +68,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 allowed() {
   [ -f "$ALLOWLIST" ] || return 1
-  grep -qxF "$1" "$ALLOWLIST"
+  grep -qxF -- "$1" "$ALLOWLIST"
 }
 
 # A "path:" line in the allowlist skips a whole tracked file, matched on its
