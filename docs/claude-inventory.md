@@ -21,6 +21,7 @@ are not symlinked into `~/.claude/skills`.
 | `deepen` | own | yes, `skills/deepen` |
 | `dry-principles` | own | yes, `skills/dry-principles` |
 | `kiss-principles` | own | yes, `skills/kiss-principles` |
+| `learn-topic` | own | yes, `skills/learn-topic` |
 | `owasp` | own | yes, `skills/owasp` |
 | `plugin-scout` | own | yes, `skills/plugin-scout` |
 | `pr-enrich` | own | yes, `skills/pr-enrich` |
