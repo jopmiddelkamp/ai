@@ -1,6 +1,6 @@
 ---
 name: pr-reply
-description: Use when the user wants to answer the review findings on a pull request they authored, thread by thread, on GitHub. Triggers on "reply to the review", "answer the PR comments", "draft replies for {name}", "respond to the review findings", "which review comments are resolved", and on Dutch requests such as "reageer op de review", "beantwoord de PR-comments", "schrijf reacties voor {naam}". Not for writing a new review or a single fresh comment; ai:pr-comment-style covers that. Not for review comments that are not acted on yet and need a fix decision first; ai:pr-address-review covers that.
+description: Use when the user wants to answer the review findings on a pull request they authored, thread by thread, on GitHub. Triggers on "reply to the review", "answer the PR comments", "draft replies for {name}", "respond to the review findings", "which review comments are acted on", and on Dutch requests such as "reageer op de review", "beantwoord de PR-comments", "schrijf reacties voor {naam}". Not for writing a new review or a single fresh comment; ai:pr-comment-style covers that. Not for review comments that are not acted on yet and need a fix decision first; ai:pr-address-review covers that.
 ---
 
 # Reply to review findings
@@ -12,21 +12,16 @@ Use the `ai:pr-comment-style` skill for the language rules of every reply. This 
 ## 1. Collect the threads
 
 1. Find the PR: owner, repo, and number. Use `gh pr view --json number,url,headRefName` on the current branch, or the PR the user names.
-2. Read every review comment and reply:
-
-   ```bash
-   gh api --paginate repos/{owner}/{repo}/pulls/{n}/comments
-   ```
-
-3. Group the comments by thread. A comment with `in_reply_to_id: null` is a root comment. A reply carries the root id in `in_reply_to_id`.
-4. Note each root comment id and its `html_url`. The `html_url` ends in `#discussion_r{id}`. Each reply heading links to it.
-5. Skip a thread where the last comment is already an answer from the PR author, unless the reviewer wrote again after it.
+2. Read the review threads with the GraphQL query in `ai:pr-address-review` step 1, item 2. The REST endpoint `pulls/{n}/comments` does not return the resolved state of a thread, so do not use it here.
+3. Skip a thread where `isResolved` is `true`. The reviewer closed it on GitHub.
+4. Skip a thread where the author of the last comment is `pullRequest.author.login`. That thread already has an answer from the PR author, and the reviewer did not write again after it. That answer can be a promise, such as "I will fix this". So list these threads for the user under "Answered by you, still open", so the user can add one.
+5. Note each thread `id`, and the root comment `databaseId`, `url`, and author `__typename` from `root`. The `url` ends in `#discussion_r{id}`. Each reply heading links to it.
 
 ## 2. Sort each thread
 
 Put each open thread in one group:
 
-- **Resolved:** a commit on the branch already acts on the comment. Find it with `git log {base}..HEAD -- {path}` and `git show {sha}`.
+- **Acted on:** a commit on the branch already acts on the comment. Find it with `git log {base}..HEAD -- {path}` and `git show {sha}`.
 - **Needs research:** the comment asks a question that the code or the docs must answer first.
 
 When a thread fits neither group, for example the user disagrees and no commit exists, list it for the user and ask what to say.
@@ -40,7 +35,7 @@ Check each claim before it goes into a reply or a summary.
 - An outside fact comes from the vendor's own docs. Fetch the page and add the link.
 - When you cannot verify a claim, leave it out and tell the user.
 
-## 4. Draft one reply per resolved thread
+## 4. Draft one reply per acted-on thread
 
 Write each reply in this order:
 
@@ -59,9 +54,9 @@ More rules:
 - In Dutch: Dutch grammar with English technical terms, as `ai:pr-comment-style` describes.
 - An outside fact gets an inline link to the vendor's own docs: `([bron](url))` in Dutch, `([source](url))` in English.
 - When the thread holds more than one comment from the reviewer, and you answer a later one, start with a `>` quote of the sentence you answer.
-- A reply to a resolved thread needs no merge-decision line. The reviewer resolves the thread.
+- A reply to an acted-on thread needs no merge-decision line. Step 6 says who resolves the thread.
 
-Run the `humanizer` skill on each draft before you output it.
+Run the `humanizer` skill on each draft before you output it. If that skill is not available, say so once and go on without it.
 
 ### Output format
 
@@ -98,7 +93,7 @@ Write a short summary for the user, not a reply. Use this order:
 
 Number the sources at the end.
 
-When the user picks an answer, and a commit acts on it, the thread is resolved. Draft its reply as in step 4, with the sources as inline links.
+When the user picks an answer, and a commit acts on it, the thread is acted on. Draft its reply as in step 4, with the sources as inline links.
 
 ## 6. Post only after the user's OK
 
@@ -113,3 +108,11 @@ gh api -X POST repos/{owner}/{repo}/pulls/{n}/comments/{root_id}/replies -F body
 - `{root_id}` must be the root comment id. GitHub does not support a reply to a reply.
 - Post the raw reply text, without the four-backtick fence and the heading.
 - Report each posted reply with its `html_url`.
+
+Then resolve each thread whose root comment author has `__typename` `Bot`, such as Copilot (`copilot-pull-request-reviewer`). A bot never resolves its own thread. Use the thread `id` from the GraphQL query:
+
+```bash
+gh api graphql -F id={thread_id} -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'
+```
+
+Never resolve or hide a thread that a person opened. That person resolves it after reading the reply.
