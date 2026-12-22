@@ -4,7 +4,7 @@ allowed_tools: [Skill]
 tags: [interview-for-task-brief, explicit]
 ---
 
-Use your interview-for-task-brief skill if you have one. Interview me for this task before you start: write this week's internal pipeline report from our CRM export: a one-page Markdown summary for our team of what was won, what is open, and what needs follow-up. The week is Mon 12 to Fri 16 October. Here is the export:
+Use your interview-for-task-brief skill if you have one. Interview me for this task before you start: write this week's internal pipeline report from our CRM export: a one-page Markdown summary for our team of what was won, what is open, and what needs follow-up, saved as `reports/pipeline-2026-10-16.md`. The week is Mon 12 to Fri 16 October. Here is the export:
 
 ```csv
 client,deal,stage,value_eur,last_contact
