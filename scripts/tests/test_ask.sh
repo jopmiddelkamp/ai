@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# ask.sh makes one locked call to one outside model. Fake CLIs, so no cost.
+set -uo pipefail
+. "$(dirname "$0")/lib.sh"
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+
+repo=$(cd "$(dirname "$0")/../.." && pwd)
+ask="$repo/skills/second-opinion/ask.sh"
+sandbox=$(mktemp -d "${TMPDIR:-/tmp}/aicfg.XXXXXX")
+trap 'rm -rf "$sandbox"' EXIT
+tools="$sandbox/tools" clis="$sandbox/clis" project="$sandbox/project"
+mkdir -p "$tools" "$clis" "$project/src" "$sandbox/out"
+for tool in jq timeout; do ln -s "$(command -v "$tool")" "$tools/$tool"; done
+
+good='{"verdict":"APPROVE","summary":"ok","blocking_issues":[],"suggestions":[],"assumptions":[],"confidence":"high"}'
+cat >"$clis/codex" <<'FAKE'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >"$FAKE_LOG"; pwd >"$FAKE_LOG.pwd"; ls -A >"$FAKE_LOG.ls"; cat >"$FAKE_LOG.prompt"
+while [ $# -gt 0 ]; do [ "$1" = -o ] && answer=$2; shift; done
+case "$FAKE_MODE" in
+  login) echo "ERROR: 401 Unauthorized" >&2; exit 1 ;;
+  slow) sleep 20 ;;
+  empty) : >"$answer" ;;
+  *) printf '%s' "$FAKE_ANSWER" >"$answer" ;;
+esac
+FAKE
+cat >"$clis/agy" <<'FAKE'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >"$FAKE_LOG"
+[ "$FAKE_MODE" = status ] && { echo '{"status":"ERROR","response":""}'; exit 0; }
+jq -n --arg answer "$FAKE_ANSWER" '{status: "SUCCESS", response: $answer}'
+FAKE
+chmod +x "$clis/codex" "$clis/agy"
+
+printf '# Task\nJudge this.\n' >"$sandbox/prompt.md"
+printf 'const answer = 42;\n' >"$project/src/a.js"
+git init -q "$project" && git -C "$project" add -A
+
+output="" code=0 answer="$sandbox/out/answer.json"
+run() { # mode cli [file ...]
+  local mode=$1 cli=$2; shift 2
+  rm -f "$answer"* "$sandbox/call"*
+  output=$(cd "$project" && FAKE_MODE=$mode FAKE_ANSWER=${fake_answer:-$good} FAKE_LOG="$sandbox/call" \
+    ASK_TIMEOUT_SECONDS=${seconds:-15} PATH="${path:-$clis:$tools:/usr/bin:/bin}" \
+    bash "$ask" "$cli" high "$sandbox/prompt.md" "$answer" "$@" 2>&1)
+  code=$?
+}
+assert_missing() { # reason message
+  assert_rc 1 "$code" "$2: exit 1"
+  assert_contains "$output" "MISSING" "$2: says MISSING"
+  assert_contains "$output" "$1" "$2: gives the reason"
+  assert_no_file "$answer" "$2: leaves no answer file"
+}
+assert_not_sent() { # reason message
+  assert_missing "$1" "$2"
+  assert_no_file "$sandbox/call" "$2: makes no call"
+  assert_no_file "$answer.sent.md" "$2: keeps no text"
+}
+
+for cli in codex agy; do
+  run good "$cli" src/a.js
+  assert_rc 0 "$code" "$cli: a good answer exits 0"
+  assert_eq "APPROVE" "$(jq -r .verdict "$answer")" "$cli: the answer file holds the verdict"
+  assert_contains "$output" "SENT $cli: prompt.md src/a.js" "$cli: lists what was sent"
+  assert_contains "$(cat "$answer.sent.md")" "const answer = 42;" "$cli: the sent text holds the file"
+done
+run good codex src/a.js
+call=$(cat "$sandbox/call")
+for flag in "--ignore-user-config" "--sandbox read-only" "--disable shell_tool" "--disable unified_exec" "--disable view_image" "model_reasoning_effort=high"; do
+  assert_contains "$call" "$flag" "codex: passes $flag"
+done
+assert_eq "" "$(cat "$sandbox/call.ls")" "codex: runs in an empty folder"
+assert_contains "$(cat "$sandbox/call.prompt")" "- src/a.js" "the prompt lists the file names of the repo"
+run good agy
+call=$(cat "$sandbox/call")
+assert_contains "$call" "--model gemini-4-neon" "agy: always uses a Gemini model"
+assert_contains "$call" "read_file(*)" "agy: denies reading files"
+assert_contains "$call" "command(*)" "agy: denies commands"
+
+path="$tools:/usr/bin:/bin" run good codex;  assert_missing "not installed" "no CLI"
+run login codex;             assert_missing "codex login" "no login"
+seconds=1 run slow codex;    assert_missing "no answer in 1 seconds" "timeout"
+run empty codex;             assert_missing "empty answer" "empty answer"
+fake_answer="not json" run good codex; assert_missing "wrong format" "bad JSON"
+fake_answer="not json" run good agy;   assert_missing "wrong format" "agy: bad JSON"
+fake_answer='{"verdict":"APPROVE"}' run good codex; assert_missing "wrong format" "missing fields"
+run status agy;              assert_missing "agy reported an error" "agy: error status"
+
+echo 'X=1' >"$project/.env"; ln -s ../.env "$project/src/link.js"
+run good codex .env;         assert_not_sent ".env" "a .env file"
+run good codex src/link.js;  assert_not_sent "src/link.js" "a link to a .env file"
+mkdir "$project/secrets"; echo x >"$project/secrets/a.txt"
+run good codex secrets/a.txt; assert_not_sent "secrets/a.txt" "a file in secrets/"
+run good codex src/none.js;  assert_not_sent "not a readable text file" "a missing file"
+
+token="ghp_$(printf 'a%.0s' $(seq 30))"
+printf 'line\nconst t = "%s";\n' "$token" >"$project/src/token.js"
+run good codex src/token.js; assert_not_sent "src/token.js:2" "a secret in a file"
+case "$output" in *"$token"*) _fail "the secret itself is not printed" ;; *) _pass "the secret itself is not printed" ;; esac
+
+long_name=$(printf 'shouldReturn%.0s' $(seq 5))
+printf 'line\n%s\n' "$long_name" >"$project/src/long.js"
+run good codex src/long.js;  assert_not_sent "src/long.js:2" "a long word"
+export ASK_ALLOW=$long_name
+run good codex src/long.js;  assert_rc 0 "$code" "a word that the user allowed is sent"
+run good codex src/token.js; assert_not_sent "src/token.js:2" "allowing one word does not allow another"
+unset ASK_ALLOW
+
+head -c 600000 /dev/zero | tr '\0' ' ' >"$project/src/big.txt"
+run good codex src/big.txt;  assert_not_sent "larger than" "too much text"
+answer=out.json
+run good codex
+assert_eq "APPROVE" "$(jq -r .verdict "$project/out.json" 2>/dev/null)" "a relative answer path works"
+answer="$sandbox/out/answer.json"
+run good gemini;             assert_rc 2 "$code" "an unknown model name exits 2"
+
+finish

@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "summary", "blocking_issues", "suggestions", "assumptions", "confidence"],
+  "properties": {
+    "verdict": {
+      "type": "string",
+      "enum": ["PROPOSAL", "APPROVE", "REVISE"],
+      "description": "PROPOSAL when the prompt holds no draft. Otherwise APPROVE or REVISE. REVISE needs at least one blocking issue."
+    },
+    "summary": {
+      "type": "string",
+      "description": "Your own approach for a PROPOSAL. Otherwise the main reason for the verdict."
+    },
+    "blocking_issues": {
+      "type": "array",
+      "description": "Only problems that make the result wrong, unsafe or impossible to build.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "problem", "evidence", "change"],
+        "properties": {
+          "id": { "type": "string", "description": "Short: your name and a number, such as codex-1 or agy-2." },
+          "problem": { "type": "string" },
+          "evidence": { "type": "string", "description": "The file and line, or the fact in the prompt, that shows the problem." },
+          "change": { "type": "string" }
+        }
+      }
+    },
+    "suggestions": { "type": "array", "items": { "type": "string" } },
+    "assumptions": {
+      "type": "array",
+      "description": "What you could not check, including files that you needed but did not get.",
+      "items": { "type": "string" }
+    },
+    "confidence": { "type": "string", "enum": ["low", "medium", "high"] }
+  }
+}
