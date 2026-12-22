@@ -13,3 +13,4 @@ tmp/
 
 # Eval run output
 evals/results/
+.claude/plugin-scout.json
