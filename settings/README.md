@@ -16,7 +16,7 @@ diff <(jq -S . settings/claude-settings.json) <(jq -S . ~/.claude/settings.json)
 | Key | Value | Why |
 |---|---|---|
 | `model` | `opus[1m]` | the default model |
-| `modelSettings.<model>.effortLevel` | `xhigh` Fable 5.1, `xhigh` Opus 5, `xhigh` Opus 5.5 | one effort per model, at each model's recommended level; no global `effort` key, so the two cannot conflict |
+| `modelSettings.<model>.effortLevel` | `medium` Fable 5.1, `medium` Opus 5, `medium` Opus 5.5 | one effort per model. Opus 5.6 has no entry, because `medium` is its default. Raise a level only after you measure a gain |
 | `outputStyle` | `ai:eli5` | the `ai` plugin delivers it from `output-styles/eli5.md` in this repo |
 | `permissions.defaultMode` | `auto` | fewer prompts |
 | `tui` | `fullscreen` | full screen terminal interface |
