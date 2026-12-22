@@ -2,8 +2,8 @@
 name: interview-for-task-brief
 description: "Interview the user for a task brief (the task, the guardrails, the definition of done) with suggested guardrails and done criteria, then deepen the brief the way a top professional in the field would, then execute it. Use when the user says '/interview-for-task-brief', 'brief me', 'interview me for this task', 'task, guardrails, done', or wants to agree on a task before it starts. For only deepening a prompt, use the deepen-prompt skill. Not for quick questions or one-line fixes the user wants done right away."
 metadata:
-  optimized-for: "Claude 5.5 models (Opus 5.5, Sonnet 5.5)"
-  optimized-on: "2026-10-16"
+  optimized-for: "Claude Opus 5.6"
+  optimized-on: "2026-12-22"
 ---
 
 # Brief
@@ -16,7 +16,7 @@ Work in three phases. Do not start a phase before the user has agreed to the res
 
 Ask one question per turn, in this order. Ask every question in plain text. Do not use `AskUserQuestion`: its fixed options get in the way of a dialog.
 
-After every answer the user gives, in every step, restate it as "As I understood, you want <X>. Right?" and wait for a yes before you go on. If the user corrects you, restate the corrected version the same way. Repeat until the user says yes. Never act on an answer the user has not confirmed. In the guardrails and done steps, the full updated list followed by "Do you agree?" is that restatement; do not ask twice.
+After every answer the user gives, in every step, restate it as "As I understood, you want <X>. Right?" and wait for a yes before you go on. For the task, <X> is one to three sentences that name the action, input, output, purpose, and scope. Results, figures, and draft text from the source belong to phase 3. If the user corrects you, restate the corrected version the same way. Repeat until the user says yes. Never act on an answer the user has not confirmed. In the guardrails and done steps, the full updated list followed by "Do you agree?" is that restatement; do not ask twice.
 
 ### Task
 

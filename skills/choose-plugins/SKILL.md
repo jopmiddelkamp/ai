@@ -1,10 +1,10 @@
 ---
 name: choose-plugins
-description: "Pick which Claude Code plugins to enable for the current repo, from its code, its recent sessions, and your marketplaces, and output an enabledPlugins block for .claude/settings.local.json. Tracks each run, so a repeat run reports only what changed. Run it with /ai:choose-plugins."
+description: "Pick which Claude Code plugins to enable for the current repo, from its code, its recent sessions, and your marketplaces, and write them to enabledPlugins in .claude/settings.local.json. Tracks each run, so a repeat run reports only what changed. Run it with /ai:choose-plugins."
 disable-model-invocation: true
 metadata:
-  optimized-for: "Claude 5.5 models (Opus 5.5, Sonnet 5.5)"
-  optimized-on: "2026-10-16"
+  optimized-for: "Claude Opus 5.6"
+  optimized-on: "2026-12-22"
 ---
 
 # Plugin scout
@@ -78,7 +78,7 @@ Why: <one line>
 
 # What else have I done
 
-- <one line per action: the settings file written, .gitignore changed, the run recorded>
+- <one line per action: the settings file written, .gitignore changed, the run recorded. For an action you had no tool for: "Not done: <action>">
 - Restart the session, then run `claude plugin list` to check.
 ```
 

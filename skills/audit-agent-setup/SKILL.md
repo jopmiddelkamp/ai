@@ -2,8 +2,8 @@
 name: audit-agent-setup
 description: "Audit and slim down a repo's AI-agent setup for current Claude models: CLAUDE.md and AGENTS.md as a short index, rules and skills written for older models, missing verification checks, shouted rules that belong in hooks, skills that add nothing, and subagent sprawl. Use when the user says '/audit-agent-setup', 'optimize my Claude setup', 'audit my CLAUDE.md', 'clean up my skills', 'is my agent config outdated', or asks to apply current Claude Code best practices to a repo. Not for reviewing application code."
 metadata:
-  optimized-for: "Claude 5.5 models (Opus 5.5, Sonnet 5.5)"
-  optimized-on: "2026-10-15"
+  optimized-for: "Claude Opus 5.6"
+  optimized-on: "2026-12-22"
 ---
 
 # Audit the agent setup
@@ -24,7 +24,7 @@ Find every file that instructs an agent in this repo. Search; do not assume loca
 
 Also include the files that load every session from outside the repo: `~/.claude/CLAUDE.md`, the active output style, and `~/.claude/settings.json`. Audit them, but label each finding "outside repo" so the user knows the fix lands elsewhere. If the repo itself is a config repo that installs those files, treat its copies as in scope.
 
-Record each file's line count and how it is reached: always loaded, imported, pointed at, or invoked as a skill. "Always loaded" means every CLAUDE.md on the path, user memory, the output style, and every skill description. If the host may not load a file on its own (an `AGENTS.md` with no `CLAUDE.md` importing it, for example), say so instead of assuming. Note the project's own check commands: test, lint, typecheck, build, from `package.json`, `Makefile`, `justfile`, CI config, or scripts.
+Record each file's line count and how it is reached: always loaded, imported, pointed at, or invoked as a skill. "Always loaded" means every CLAUDE.md on the path, user memory, the output style, and every skill description. Claude Code reads an `AGENTS.md` only when no `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` sits in the working directory or above it. When a repo has both and nothing imports the `AGENTS.md`, report that Claude does not see it. Note the project's own check commands: test, lint, typecheck, build, from `package.json`, `Makefile`, `justfile`, CI config, or scripts.
 
 ## 2. Audit
 
@@ -43,12 +43,18 @@ Check every item below. Each finding needs a file and line you read in this sess
 ### B. Instructions written for older models
 
 - **Plan-first rituals** ("always start in plan mode", "write a plan and wait for approval before coding"). Replace them with a brief pattern for tasks: the task, the guardrails, and what done looks like. After big changes, ask for a diagram or a one-page summary of what changed and what was assumed. Keep a plan step only where the project truly needs sign-off before work starts.
-- **Thinking keywords as standing rules** ("ultrathink", "always think harder"). The effort setting controls the thinking budget; the recommended default (medium on Opus 5.5) fits most work. Remove the keywords and flag any effort override in settings or env that has no stated reason.
+- **Thinking keywords as standing rules** ("ultrathink", "always think harder"). The effort setting controls how much Claude thinks. Start at the default (`medium` on Opus 5.6 and Opus 5.5) and go higher only where the user measured a gain. Remove the keywords. Flag an effort override in settings or env that has no stated reason, or that was carried over from an older model: the same level gives a different amount of thinking on each model.
 - **Self-check prompts** ("double-check your work", "re-read before answering", "verify carefully"). Current models check their own work unprompted; these lines add cost without improving results. Remove them, and replace them with a runnable check (section C) where one is missing. Keep a checklist that names specific known failure points ("every cell has a reason, every `file:line` was read"): that is a correction, not a generic re-check.
 - **Shouting** (CRITICAL, IMPORTANT, MUST, NEVER in capitals, or stacked emphasis). Newer models over-apply emphasized rules. Sort each one:
   - Claude does it anyway → delete.
   - It must never happen (sending email, pushing to main, touching prod, editing a generated file) → a `PreToolUse` hook or a `permissions.deny` rule, which blocks it whatever the model decides. Then delete the line.
   - Otherwise → rewrite it as a plain, calm instruction that gives the reason.
+- **Blanket writing-style rules.** A style rule with no scope reaches everything Claude writes: replies, docs, and the text in the product. Opus 5.6 follows such rules literally and already writes concisely. Report what each rule costs and let the user decide. A rule that covers one kind of text (commit messages, replies to the user) is fine.
+  - Gives up grammar for brevity ("drop articles", "fragments are fine") → delete, with no "be concise" in its place.
+  - A bare "be concise" → delete.
+  - Names a controlled language for all writing (such as ASD-STE100) → delete, or limit it to the text that must meet the standard.
+  - Simple or short writing because of the reader's own needs (dyslexia, a second language) → keep the words and add a scope: "This is for your replies to me. Write docs and product text for their own readers."
+- **Prompt lines from a model guide.** Anthropic's prompting guides for one model are for apps that call the API. Claude Code builds its own prompts, so flag lines pasted from a guide into CLAUDE.md, unless the user saw the problem that the line fixes.
 - **Delegation overreach.** Hand-built orchestrators, routing files, or "use subagents for everything" for small jobs. Current models delegate readily on their own, which multiplies cost and time on small tasks. Replace it with a written cap ("Use at most N subagents; do small tasks inline"). `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` limits only how many run at once, not the total.
 
 ### C. Verification Claude can run
@@ -100,9 +106,10 @@ Report the before and after line counts, what changed, and what is left for the 
 
 Re-check these before you change this skill; the details move fast.
 
+- Opus 5.6 prompting guide (outdated style rules, effort, what Claude Code does not need): https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6
 - Opus 5 prompting guide (self-verification, delegation): https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5
 - Effort defaults: https://platform.claude.com/docs/en/build-with-claude/effort
-- Memory and CLAUDE.md (200 lines, imports): https://code.claude.com/docs/en/memory.md
+- Memory and CLAUDE.md (200 lines, imports, when `AGENTS.md` loads): https://code.claude.com/docs/en/memory.md
 - Skill authoring (evaluation first, one level deep, contents list): https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
 - `/goal`: https://code.claude.com/docs/en/goal.md
 - Hooks: https://code.claude.com/docs/en/hooks-guide.md

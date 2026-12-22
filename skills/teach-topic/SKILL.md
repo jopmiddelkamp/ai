@@ -2,8 +2,8 @@
 name: teach-topic
 description: "Teach the user an unfamiliar technique, tool, or topic from any field, often one an AI just recommended: research current sources, check the recommendation, then teach in small hands-on blocks with checks. Use when the user says '/teach-topic', 'help me learn X', 'get me up to speed on X', 'teach me X properly', 'I don't know X, I want to be able to use it', or wants to learn a technique that was recommended to them, and when the user is mid-lesson and answers a block question. Not for a quick concept explanation or definition ('what is X, quickly'), homework or graded work, a single factual lookup or fact-check, or doing a coding or writing task."
 metadata:
-  optimized-for: "Claude 5.5 models (Opus 5.5, Sonnet 5.5)"
-  optimized-on: "2026-12-21"
+  optimized-for: "Claude Opus 5.6"
+  optimized-on: "2026-12-22"
 ---
 
 # Learn topic
@@ -29,7 +29,7 @@ When the user is already in a lesson (they answer a block question), go straight
 
 ## 2. Research
 
-Budget: about 4 to 8 searches. Use fewer for stable fundamentals, more for fast-moving tech. When a subagent tool exists, run the searches and fetches in a subagent that returns only claims, citations, and ratings.
+Budget: about 4 to 8 searches and at most 10 opened pages, subagents included. Stop earlier when each key claim has a source. Use fewer for stable fundamentals, more for fast-moving tech. When a subagent tool exists, run the searches and fetches in a subagent that returns only claims, citations, and ratings.
 
 Pick from three buckets, to fit the field:
 

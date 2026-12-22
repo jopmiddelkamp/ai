@@ -2,8 +2,8 @@
 name: deepen-prompt
 description: "Rewrite a task or prompt into a deeper version, not a bigger one: what a top professional in the field would do that the user did not ask for, the rawest source material, the specific methods and tools, and an outside check that shows the result is right. Use when the user says '/deepen-prompt', 'deepen this', 'make this deeper', 'deeper not bigger', 'how would a pro do this', or asks to improve a prompt before running it. Also used by the interview-for-task-brief skill. Not for making a task larger or adding deliverables."
 metadata:
-  optimized-for: "Claude 5.5 models (Opus 5.5, Sonnet 5.5)"
-  optimized-on: "2026-10-17"
+  optimized-for: "Claude Opus 5.6"
+  optimized-on: "2026-12-22"
 ---
 
 # Deepen
@@ -29,7 +29,7 @@ First name the field the task belongs to (financial reporting, market research, 
 3. **The specific methods and tools they would use.** Name them (a reconciliation, a pivot from the raw rows, a property-based test, a cohort analysis, a style guide), not "a rigorous approach".
 4. **What, other than you or the user, would show the result is right.** A test, a source document, a third-party tool, a number that must reconcile, an expert, a market reaction.
 
-Then rewrite the task to ask for exactly that: the same task with the raw input, the methods, and the outside check folded in. Keep the input's shape: a plain prompt stays a prompt; a brief stays a brief, with answer 4 added as a criterion under Done. Mark what changed from the original.
+Then rewrite the task to ask for exactly that: the same task with the raw input, the methods, and the outside check folded in. The output stays what the user asked for: one page stays one page, with no extra list, table, or file next to it. A check is a step in the work, not a new thing to deliver. Keep the input's shape: a plain prompt stays a prompt; a brief stays a brief, with answer 4 added as a criterion under Done. Mark what changed from the original.
 
 ## After the rewrite
 

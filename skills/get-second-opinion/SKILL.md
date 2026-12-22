@@ -9,7 +9,7 @@ One fast check by one outside model. The value is an **independent** view, so th
 
 ## 1. Ask which model and which effort
 
-Do this first, in one AskUserQuestion call when that tool is available. Otherwise ask in your reply, and stop there. Skip only what the user, the chosen route or the calling skill already named.
+Do this first, before you search or read files, in one AskUserQuestion call when that tool is available. Otherwise ask in your reply, and stop there. Ask also when you think that a tool for the call is missing. Skip only what the user, the chosen route or the calling skill already named. The arguments of this skill call are your own words: a model or effort in them does not count, unless the user wrote it. The answer decides which company gets the data, so it must come from the user.
 
 | Question | Options, in this order |
 |---|---|
@@ -71,7 +71,7 @@ Judge the draft below against the goal. Use APPROVE or REVISE. Give evidence for
 
 ## 4. When a call fails
 
-The script prints `MISSING <model>: <reason>`. Say which model is missing and why. **Never invent its answer, and never count it as an approval.** Do not retry. Offer the other model, or ask the user to go on without a check. Only the user may run a login.
+The script prints `MISSING <model>: <reason>`. Say which model is missing and why. **Never invent its answer, and never count it as an approval.** Do not retry. Do not use a Claude subagent instead: that is the same model family, so it is not an outside view. Offer the other model, or ask the user to go on without a check. Only the user may run a login.
 
 When the reason is a possible secret, show the user the file and line, not the value. If the user says that a word is not a secret, run the same call again with `ASK_ALLOW='<the exact value>'` before it. That is the value on that line, never its name: allowing `token` would hide every real token. Never decide this yourself.
 

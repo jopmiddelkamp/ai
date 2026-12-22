@@ -7,7 +7,7 @@ description: Use when writing or replying to a pull request comment, review comm
 
 Two rules for every PR comment.
 
-1. **Write it in the ELI5 output style.** Read `../../output-styles/eli5.md`, relative to this skill's base directory, and apply its rules to the comment. Its line "a skill that sets its own format wins" does not apply here: this skill picks that style.
+1. **Write it in the ELI5 output style.** Read `../../output-styles/eli5.md`, relative to this skill's base directory, and apply its rules to the comment. Its first paragraph limits the rules to replies to the user. That limit does not apply here: this skill picks that style for the comment.
 2. **Run the humanizer skill on the draft.** Always, before you output or post the comment.
 
 ## Merge decision
@@ -52,5 +52,5 @@ The ELI5 rules still apply in Dutch: short sentences, one idea per sentence, act
 
 ## Output
 
-- A comment the user pastes: one ```text block, or one ```markdown block when it holds a Mermaid diagram. Outside the block, write at most one line.
+- A comment the user pastes: one ```text block, or one ```markdown block when it holds a Mermaid diagram. Outside the block, write at most two sentences of at most 20 words each, with only what the user must know before they post it.
 - A comment you post yourself with gh or the API: the raw text, no fence.

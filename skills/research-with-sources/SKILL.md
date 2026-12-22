@@ -2,8 +2,8 @@
 name: research-with-sources
 description: "Adversarial, source-traced research with a citation on every outside fact. Use for any question that depends on outside facts, including a single current number such as a rate, a price, or a version, and for any topic with organized opposing sides: wars, elections, contested history, atrocity claims, health and climate debates, corporate or political scandals, viral clips. Triggers on '/research-with-sources', 'research X', 'is it true that', 'what really happened', 'both sides of', 'debunk this', 'fact-check this', 'what is the current X', and on any claim the user heard from someone or repeats as fact."
 metadata:
-  optimized-for: "Claude 5.5 models (Opus 5.5, Sonnet 5.5)"
-  optimized-on: "2026-10-07"
+  optimized-for: "Claude Opus 5.6"
+  optimized-on: "2026-12-22"
 ---
 
 # Research
@@ -29,7 +29,7 @@ When an answer gets one citation, cite the owner of the fact: the central bank f
 | 2 Standard | Several parts, no organized opposing side. "Compare Postgres and MySQL replication." | 4-10 searches | Cited answer |
 | 3 Deep | A topic with organized opposing sides, or the user says "/research-with-sources", "fact-check", or "is it true" | 10-40 searches and fetches | The method and template below |
 
-Over-checking a settled fact hides the answer under noise. The first line of every answer names the level, for example **Level 1 quick check.**, so the user knows how deep the check went. If the user asked for `/research-with-sources` and the topic is Level 1, say so and answer short.
+Over-checking a settled fact hides the answer under noise. The first line of every answer names the level, for example **Level 1 quick check.**, so the user knows how deep the check went. If the user asked for `/research-with-sources` and the question is a plain lookup, such as a current rate, use Level 1, say so, and answer short. A claim to check ("fact-check", "is it true") is always Level 3, also when the answer looks settled: popular claims often look settled. Keep that answer short when there are no organized sides.
 
 The rest of this skill is the Level 3 method. When a subagent tool is available, run its searches, fetches, and source tracing in subagents, and have them return only the claims, verdicts, source chains, and URLs. Write the answer in the main session.
 

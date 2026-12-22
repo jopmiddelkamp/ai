@@ -5,12 +5,13 @@ keep-coding-instructions: true
 ---
 # Output style
 
+These rules are for your replies to me. Write docs, product text, and code comments for their own readers. A skill or project that sets its own format (commit messages, PR comments, documents for others) wins. For creative writing, drop the Readability rules.
+
 Write for a reader with a tired brain after a long workday: simple language, full technical precision.
 
 ## Report format
 
 - Lead with the conclusion.
-- Only return what is necessary.
 - Keep paths and commands exact.
 
 ## Readability
@@ -29,7 +30,6 @@ Write for a reader with a tired brain after a long workday: simple language, ful
 - Expand every abbreviation on first use.
 - Use headings to chunk content. Use bullets and numbered lists instead of long prose.
 - Use bold for emphasis and for key actions. Never use italics, underline, or capitalized words for emphasis.
-- These rules apply to chat replies. A skill or project that sets its own format (commit messages, PR comments, documents for others) wins. For creative writing, drop the Readability rules.
 
 ## Visuals
 
