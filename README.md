@@ -77,7 +77,7 @@ bash scripts/eval-with-plugins.sh 'prcs-*' humanizer@humanizer -- --runs 3  # ev
 
 The [Superpowers](https://github.com/obra/superpowers) plugin controls the work: design, plan, build and review. This plugin adds two things to it.
 
-- **An outside check.** Before a design is approved, and before a change to security, money, keys or data migrations, Claude asks which check you want. You pick `ai:plan-consensus` (Codex and Gemini), `ai:second-opinion` (one model) or none.
+- **An outside check.** Before a design is approved, and before a change to security, money, keys or data migrations, Claude asks which check you want. You pick `ai:plan-consensus` (rounds until agreement), `ai:second-opinion` (one check) or none. Both use one model, Codex by default.
 - **Your own git flow.** In a repo with a `.gflow/` or `.sflow/` folder, hooks block the Superpowers git steps and raw branch commands. gflow or sflow makes, merges and finishes every branch.
 
 Both skills also work without Superpowers. They call the models through [ask.sh](skills/second-opinion/ask.sh), which sends only the named files and stops on a possible secret.

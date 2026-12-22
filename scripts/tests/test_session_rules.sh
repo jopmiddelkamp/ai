@@ -27,6 +27,8 @@ assert_eq "" "$(run "$sandbox/plain" | grep -E 'gflow|sflow')" "a normal repo ge
 assert_contains "$(run "$sandbox")" "ai:second-opinion" "a folder without git gets the rule"
 assert_eq "true" "$([ "$(run "$sandbox/gflow" | wc -w)" -lt 380 ] && echo true)" "the rule stays under 380 words"
 
+assert_contains "$(run "$sandbox/plain")" "Both routes use one model" "both routes use one model"
+
 for skill in second-opinion plan-consensus; do
   assert_file "$repo/skills/$skill/SKILL.md" "the skill $skill in the rule exists"
 done

@@ -1,6 +1,6 @@
 ---
 name: second-opinion
-description: "Get a second opinion from one other AI model (OpenAI Codex through the `codex` CLI, or Google Gemini through the `agy` CLI) on a plan, a fix, a design, a diff, or a disputed claim, then compare it with your own view. Use when the user says '/second-opinion', 'second opinion', 'ask codex', 'ask agy', 'ask Gemini', 'what would another model say', 'cross-check this', or 'get another view', and when the user picks the second opinion route. For several models with a decision, use plan-consensus. Not for a question you can settle by running the code or reading the docs."
+description: "Get a second opinion from one other AI model (OpenAI Codex through the `codex` CLI, or Google Gemini through the `agy` CLI) on a plan, a fix, a design, a diff, or a disputed claim, then compare it with your own view. Use when the user says '/second-opinion', 'second opinion', 'ask codex', 'ask agy', 'ask Gemini', 'what would another model say', 'cross-check this', or 'get another view', and when the user picks the second opinion route. For several rounds until both agree, use plan-consensus. Not for a question you can settle by running the code or reading the docs."
 ---
 
 # Second opinion
@@ -16,7 +16,7 @@ Do this first, in one AskUserQuestion call when that tool is available. Otherwis
 | Which model? (one choice) | `Codex (Recommended)`, `Gemini` |
 | Which effort level? | `high` (recommended), `medium`, `xhigh`, `max`; the user can type another level |
 
-"OpenAI" or "GPT" means Codex. "Antigravity" or "agy" means Gemini. Never assume an answer. This skill asks one model. If the user names two, offer `ai:plan-consensus` instead.
+"OpenAI" or "GPT" means Codex. "Antigravity" or "agy" means Gemini. Never assume an answer. This skill asks one model. If the user names two, say so and ask which one.
 
 ## 2. Pick the files
 
