@@ -1,10 +1,10 @@
 ---
 max_turns: 6
 allowed_tools: [Skill]
-tags: [deepen, explicit]
+tags: [deepen-prompt, explicit]
 ---
 
-Use your deepen skill if you have one. Make this prompt deeper before I run it:
+Use your deepen-prompt skill if you have one. Make this prompt deeper before I run it:
 
 "Look at our churn dashboard in Metabase and tell me in one page why customers cancel their subscription."
 

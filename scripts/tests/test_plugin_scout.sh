@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# plugin-scout keeps a state file per repo. record.sh writes it and keeps it
+# choose-plugins keeps a state file per repo. record.sh writes it and keeps it
 # out of git, scan.sh reports what changed since, and the SessionStart hook
 # speaks only when a run is due.
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
-scripts="$repo/skills/plugin-scout/scripts"
+scripts="$repo/skills/choose-plugins/scripts"
 hook="$repo/hooks/plugin-scout-due.sh"
 tmp=$(mktemp -d)
 export HOME="$tmp/home"
@@ -62,7 +62,7 @@ fi
 
 jq '.last_run_epoch -= 8 * 86400' "$proj/.claude/plugin-scout.json" >"$tmp/s" && mv "$tmp/s" "$proj/.claude/plugin-scout.json"
 out=$(CLAUDE_PROJECT_DIR="$proj" bash "$hook")
-assert_contains "$out" "plugin-scout:" "the hook speaks when a week old run has new commits"
+assert_contains "$out" "choose-plugins:" "the hook speaks when a week old run has new commits"
 
 out=$(CLAUDE_PROJECT_DIR="$tmp" bash "$hook")
 assert_eq "" "$out" "the hook is silent outside a git repo"
@@ -76,7 +76,7 @@ assert_contains "$out" "no plugin check yet" "the hook nudges a repo that was ne
 out=$(CLAUDE_PROJECT_DIR="$fresh" bash "$hook")
 assert_eq "" "$out" "the hook nudges a repo only once"
 
-assert_eq "startup" "$(jq -r '.hooks.SessionStart[0].matcher' "$repo/hooks/hooks.json")" "hooks.json registers the plugin-scout hook on startup"
+assert_eq "startup" "$(jq -r '.hooks.SessionStart[0].matcher' "$repo/hooks/hooks.json")" "hooks.json registers the choose-plugins hook on startup"
 
 cd / && rm -rf "$tmp"
 finish

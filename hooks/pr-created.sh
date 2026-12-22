@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PostToolUse hook: when a tool call just opened a pull request, tell Claude
-# to run the pr-enrich skill, so the PR template gets filled in. Prints
+# to run the complete-pull-request skill, so the PR template gets filled in. Prints
 # nothing for every other tool call.
 # A call counts when the command or tool name creates a PR (gh, gflow, sflow,
 # bflow, az, or an MCP create-pull-request tool) and its output holds a PR URL.
@@ -21,5 +21,5 @@ fi
 url=$(grep -oE 'https://[^"[:space:]]+/(pull|pullrequest)/[0-9]+' <<<"$out" | head -1)
 [ -n "$url" ] || exit 0
 
-msg="pr-enrich: a pull request was just created ($url). Run the ai:pr-enrich skill on it now: follow every instruction, checklist, and placeholder in its body, and find the linked work item."
+msg="complete-pull-request: a pull request was just created ($url). Run the ai:complete-pull-request skill on it now: follow every instruction, checklist, and placeholder in its body, and find the linked work item."
 jq -n --arg m "$msg" '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $m}}'

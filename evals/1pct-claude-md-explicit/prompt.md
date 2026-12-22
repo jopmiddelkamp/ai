@@ -1,10 +1,10 @@
 ---
 max_turns: 8
 allowed_tools: [Skill]
-tags: [1-percent, explicit]
+tags: [audit-agent-setup, explicit]
 ---
 
-Use your 1-percent skill if you have one. Audit this CLAUDE.md for current Claude models. Report only; do not change anything.
+Use your audit-agent-setup skill if you have one. Audit this CLAUDE.md for current Claude models. Report only; do not change anything.
 
 ```markdown
 # Project rules

@@ -1,7 +1,7 @@
 ---
 max_turns: 8
 allowed_tools: [Skill]
-tags: [1-percent, natural]
+tags: [audit-agent-setup, natural]
 ---
 
 Audit this CLAUDE.md for current Claude models. Report only; do not change anything.

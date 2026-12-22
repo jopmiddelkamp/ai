@@ -1,7 +1,7 @@
 ---
 max_turns: 4
 allowed_tools: [Skill]
-tags: [learn-topic, negative]
+tags: [teach-topic, negative]
 ---
 
 What is the latest stable version of PostgreSQL?

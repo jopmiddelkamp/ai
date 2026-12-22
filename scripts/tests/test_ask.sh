@@ -5,7 +5,7 @@ set -uo pipefail
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
-ask="$repo/skills/second-opinion/ask.sh"
+ask="$repo/skills/get-second-opinion/ask.sh"
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/aicfg.XXXXXX")
 trap 'rm -rf "$sandbox"' EXIT
 tools="$sandbox/tools" clis="$sandbox/clis" project="$sandbox/project"

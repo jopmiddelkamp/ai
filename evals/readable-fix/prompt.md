@@ -1,7 +1,7 @@
 ---
 max_turns: 8
 allowed_tools: [Skill]
-tags: [writing-readable-code, natural]
+tags: [write-readable-code, natural]
 ---
 
 Fix this function: it must also skip orders with status "cancelled". Return only the changed function.

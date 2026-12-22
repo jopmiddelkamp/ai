@@ -1,7 +1,7 @@
 ---
 max_turns: 6
 allowed_tools: [Skill]
-tags: [best-solution, natural]
+tags: [find-best-solution, natural]
 ---
 
 Bug in our Flutter app (Riverpod). The month planner loads transactions per month and keeps a cached list. It applies add/update/delete events to that cached list, but it ignores events that arrive while the provider is rebuilding.

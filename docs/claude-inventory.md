@@ -9,30 +9,30 @@ are not symlinked into `~/.claude/skills`.
 
 | Name | Source | In repo |
 |---|---|---|
-| `best-solution` | own | yes, `skills/best-solution` |
-| `bro` | own | yes, `skills/bro` |
-| `brief` | own | yes, `skills/brief` |
-| `pr-comment-style` | own | yes, `skills/pr-comment-style` |
-| `research` | own | yes, `skills/research` |
-| `business-coach` | own | yes, `skills/business-coach` |
-| `1-percent` | own | yes, `skills/1-percent` |
-| `compliance` | own | yes, `skills/compliance` |
-| `decision-matrix` | own | yes, `skills/decision-matrix` |
-| `deepen` | own | yes, `skills/deepen` |
-| `dry-principles` | own | yes, `skills/dry-principles` |
-| `kiss-principles` | own | yes, `skills/kiss-principles` |
-| `learn-topic` | own | yes, `skills/learn-topic` |
-| `owasp` | own | yes, `skills/owasp` |
-| `plugin-scout` | own | yes, `skills/plugin-scout` |
-| `pr-enrich` | own | yes, `skills/pr-enrich` |
-| `pr-address-review` | own | yes, `skills/pr-address-review` |
-| `pr-reply` | own | yes, `skills/pr-reply` |
-| `solid-principles` | own | yes, `skills/solid-principles` |
-| `writing-readable-code` | own | yes, `skills/writing-readable-code` |
-| `second-opinion` | own | yes, `skills/second-opinion` |
-| `plan-consensus` | own | yes, `skills/plan-consensus` |
-| `codex-cli` | own | yes, `skills/codex-cli` |
-| `agy-cli` | own | yes, `skills/agy-cli` |
+| `find-best-solution` | own | yes, `skills/find-best-solution` |
+| `simplify-last-answer` | own | yes, `skills/simplify-last-answer` |
+| `interview-for-task-brief` | own | yes, `skills/interview-for-task-brief` |
+| `write-review-comment` | own | yes, `skills/write-review-comment` |
+| `research-with-sources` | own | yes, `skills/research-with-sources` |
+| `coach-business` | own | yes, `skills/coach-business` |
+| `audit-agent-setup` | own | yes, `skills/audit-agent-setup` |
+| `check-compliance` | own | yes, `skills/check-compliance` |
+| `compare-code-approaches` | own | yes, `skills/compare-code-approaches` |
+| `deepen-prompt` | own | yes, `skills/deepen-prompt` |
+| `handle-duplicate-logic` | own | yes, `skills/handle-duplicate-logic` |
+| `keep-code-simple` | own | yes, `skills/keep-code-simple` |
+| `teach-topic` | own | yes, `skills/teach-topic` |
+| `secure-code` | own | yes, `skills/secure-code` |
+| `choose-plugins` | own | yes, `skills/choose-plugins` |
+| `complete-pull-request` | own | yes, `skills/complete-pull-request` |
+| `address-review-comments` | own | yes, `skills/address-review-comments` |
+| `reply-to-review-comments` | own | yes, `skills/reply-to-review-comments` |
+| `design-classes` | own | yes, `skills/design-classes` |
+| `write-readable-code` | own | yes, `skills/write-readable-code` |
+| `get-second-opinion` | own | yes, `skills/get-second-opinion` |
+| `reach-plan-consensus` | own | yes, `skills/reach-plan-consensus` |
+| `run-codex-cli` | own | yes, `skills/run-codex-cli` |
+| `run-antigravity-cli` | own | yes, `skills/run-antigravity-cli` |
 | `update-agent-clis` | own | yes, `skills/update-agent-clis` |
 
 Removed on 2026-09-10: `sync-upstream` and `sync-mcp` (nothing is copied from
@@ -49,8 +49,8 @@ Removed on 2026-10-07: `config-capture`.
 
 ## Slash commands
 
-None. `commands/bro.md` was removed on 2026-10-07. The `bro` skill still
-triggers on `/bro`.
+None. `commands/bro.md` was removed on 2026-10-07. The
+`simplify-last-answer` skill replaces it and triggers on "bro" and "bro what".
 
 ## MCP servers
 

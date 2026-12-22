@@ -1,7 +1,7 @@
 ---
 max_turns: 8
 allowed_tools: [Skill]
-tags: [bro, natural]
+tags: [simplify-last-answer, natural]
 ---
 
 Earlier you told me this:

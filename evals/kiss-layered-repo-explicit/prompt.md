@@ -4,7 +4,7 @@ allowed_tools: [Skill]
 tags: [kiss, explicit]
 ---
 
-Use your KISS principles skill if you have one. Review this new feature for over-engineering. It lives in our Clean Architecture codebase: every feature has a domain repository interface and a data-layer implementation, and the use-case tests mock the interface.
+Use your keep-code-simple skill if you have one. Review this new feature for over-engineering. It lives in our Clean Architecture codebase: every feature has a domain repository interface and a data-layer implementation, and the use-case tests mock the interface.
 
 ```ts
 // domain/invoice-repository.ts

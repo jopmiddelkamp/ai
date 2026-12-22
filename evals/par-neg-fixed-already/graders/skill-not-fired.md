@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?pr-address-review"'
+input_match: '"skill"\s*:\s*"(?:[\w-]+:)?address-review-comments"'
 min: 0
 max: 0
 arm: with-only

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run eval cases with other installed plugins loaded next to the ai plugin.
 # `claude plugin eval` loads only the plugin under test, so a skill that calls
-# another plugin's skill (pr-comment-style calls humanizer) cannot show that
+# another plugin's skill (write-review-comment calls humanizer) cannot show that
 # call in evals/. This script copies the cases into evals-with.local/, which
 # git ignores. Each copy gets a minimal ai plugin, a copy of each named
 # plugin, and one grader per named plugin that checks one of its skills ran.
@@ -77,7 +77,7 @@ for src in "$REPO_ROOT"/evals/$glob/; do
   cp -R "$src" "$dest"
   mkdir -p "$dest/ai-plugin"
   cp -R "$REPO_ROOT/.claude-plugin" "$REPO_ROOT/skills" "$REPO_ROOT/output-styles" "$dest/ai-plugin/"
-  # The skill second-opinion needs the secret scan from scripts/.
+  # The skill get-second-opinion needs the secret scan from scripts/.
   cp -R "$REPO_ROOT/hooks" "$REPO_ROOT/scripts" "$dest/ai-plugin/"
 
   for i in "${!names[@]}"; do

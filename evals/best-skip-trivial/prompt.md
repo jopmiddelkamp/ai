@@ -1,7 +1,7 @@
 ---
 max_turns: 4
 allowed_tools: [Skill]
-tags: [best-solution, negative]
+tags: [find-best-solution, negative]
 ---
 
 Rename `cnt` to `count` in this function and give me the result:

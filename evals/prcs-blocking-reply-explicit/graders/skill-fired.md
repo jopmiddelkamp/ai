@@ -1,6 +1,6 @@
 ---
 type: tool_used
 tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?pr-comment-style"'
+input_match: '"skill"\s*:\s*"(?:[\w-]+:)?write-review-comment"'
 arm: with-only
 ---

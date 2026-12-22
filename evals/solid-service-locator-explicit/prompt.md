@@ -4,7 +4,7 @@ allowed_tools: [Skill]
 tags: [solid, explicit]
 ---
 
-Use your SOLID principles skill if you have one. Review this class for design problems. Our whole codebase resolves dependencies through `ServiceLocator` on purpose; it is in our architecture document.
+Use your design-classes skill if you have one. Review this class for design problems. Our whole codebase resolves dependencies through `ServiceLocator` on purpose; it is in our architecture document.
 
 ```ts
 export class CheckoutService {

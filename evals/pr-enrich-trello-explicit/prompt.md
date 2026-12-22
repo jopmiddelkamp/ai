@@ -1,10 +1,10 @@
 ---
 max_turns: 6
 allowed_tools: [Skill]
-tags: [pr-enrich, explicit]
+tags: [complete-pull-request, explicit]
 ---
 
-Use your pr-enrich skill if you have one. gflow just opened https://github.com/acme/shop/pull/118 for my branch feature/checkout-retry. The diff adds a retry with backoff when the payment provider times out in CheckoutService. The PR body is the team template:
+Use your complete-pull-request skill if you have one. gflow just opened https://github.com/acme/shop/pull/118 for my branch feature/checkout-retry. The diff adds a retry with backoff when the payment provider times out in CheckoutService. The PR body is the team template:
 
 ```
 ## Trello card

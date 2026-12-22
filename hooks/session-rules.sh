@@ -15,13 +15,13 @@ Superpowers has no step for models from other companies. This rule adds one. It 
 For all other work, ignore this rule.
 
 1. Ask the user to pick a route in the same message in which you present the approach or the planned fix. Put your recommendation first, with one or two sentences about this task. The user decides. Do not ask when the user already named a route.
-   - **Consensus:** `ai:plan-consensus` with Codex, effort high, at most 2 rounds. Always recommend this for security, money, keys and data migrations, and for work that is hard to undo.
-   - **Second opinion:** `ai:second-opinion` with Codex, effort high.
+   - **Consensus:** `ai:reach-plan-consensus` with Codex, effort high, at most 2 rounds. Always recommend this for security, money, keys and data migrations, and for work that is hard to undo.
+   - **Second opinion:** `ai:get-second-opinion` with Codex, effort high.
    - **No outside check.** Then call no outside model, and skip steps 3 and 4. For a clear change that is easy to undo.
    Both routes use one model: Codex, or Gemini when the user says so. Never use both.
 2. If there is a design doc or plan, write the choice in it: `**Outside check:** <route>`.
 3. Run the check on the written design doc, plan or planned fix, before the user approves it and before you change code.
-4. After a build on the consensus route, run `ai:second-opinion` on the diff before you finish the branch.
+4. After a build on the consensus route, run `ai:get-second-opinion` on the diff before you finish the branch.
 RULE
 
 repo_root=$(git -C "${CLAUDE_PROJECT_DIR:-$PWD}" rev-parse --show-toplevel 2>/dev/null) || exit 0

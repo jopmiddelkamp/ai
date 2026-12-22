@@ -1,6 +1,6 @@
 ---
 type: tool_used
 tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?best-solution"'
+input_match: '"skill"\s*:\s*"(?:[\w-]+:)?find-best-solution"'
 arm: with-only
 ---

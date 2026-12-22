@@ -9,12 +9,12 @@ hook="$repo/hooks/agent-clis-due.sh"
 tmp=$(mktemp -d)
 
 # Fake CLIs whose version comes from a file, and fake skills.
-mkdir -p "$tmp/bin" "$tmp/skills/codex-cli" "$tmp/skills/agy-cli" "$tmp/state"
+mkdir -p "$tmp/bin" "$tmp/skills/run-codex-cli" "$tmp/skills/run-antigravity-cli" "$tmp/state"
 printf '#!/bin/sh\necho "codex-cli $(cat %s/codex.v)"\n' "$tmp" >"$tmp/bin/codex"
 printf '#!/bin/sh\ncat %s/agy.v\n' "$tmp" >"$tmp/bin/agy"
 chmod +x "$tmp/bin/codex" "$tmp/bin/agy"
-printf -- '---\nname: codex-cli\nmetadata:\n  verified-version: "codex-cli 1.0.0"\n---\n' >"$tmp/skills/codex-cli/SKILL.md"
-printf -- '---\nname: agy-cli\nmetadata:\n  verified-version: "agy 2.0.0"\n---\n' >"$tmp/skills/agy-cli/SKILL.md"
+printf -- '---\nname: run-codex-cli\nmetadata:\n  verified-version: "codex-cli 1.0.0"\n---\n' >"$tmp/skills/run-codex-cli/SKILL.md"
+printf -- '---\nname: run-antigravity-cli\nmetadata:\n  verified-version: "agy 2.0.0"\n---\n' >"$tmp/skills/run-antigravity-cli/SKILL.md"
 echo 1.0.0 >"$tmp/codex.v"
 echo 2.0.0 >"$tmp/agy.v"
 
@@ -30,7 +30,7 @@ assert_eq "" "$out" "the hook is silent when CLIs match their skills and nothing
 
 echo 2.1.0 >"$tmp/agy.v"
 out=$(run_hook env)
-assert_contains "$out" "agy-cli skill was written for agy 2.0.0, but 2.1.0 is installed" "the hook names a CLI that is out of sync with its skill"
+assert_contains "$out" "run-antigravity-cli skill was written for agy 2.0.0, but 2.1.0 is installed" "the hook names a CLI that is out of sync with its skill"
 assert_contains "$out" "/ai:update-agent-clis" "the hook points at the update skill"
 echo 2.0.0 >"$tmp/agy.v"
 
@@ -61,10 +61,14 @@ out=$(run_hook env CLAUDE_CODE_EVAL_CONFINED=1)
 assert_eq "" "$out" "the hook is silent inside claude plugin eval"
 
 for cli in codex agy; do
-  if grep -qE '^  verified-version: "'"$cli"'(-cli)? [0-9]+\.[0-9]+\.[0-9]+"$' "$repo/skills/$cli-cli/SKILL.md"; then
-    _pass "skills/$cli-cli has a verified-version the hook can read"
+  case $cli in
+    codex) skill=run-codex-cli ;;
+    agy) skill=run-antigravity-cli ;;
+  esac
+  if grep -qE '^  verified-version: "'"$cli"'(-cli)? [0-9]+\.[0-9]+\.[0-9]+"$' "$repo/skills/$skill/SKILL.md"; then
+    _pass "skills/$skill has a verified-version the hook can read"
   else
-    _fail "skills/$cli-cli has a verified-version the hook can read" "no verified-version line"
+    _fail "skills/$skill has a verified-version the hook can read" "no verified-version line"
   fi
 done
 

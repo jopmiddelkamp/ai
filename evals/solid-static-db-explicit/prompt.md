@@ -4,7 +4,7 @@ allowed_tools: [Skill]
 tags: [solid, explicit]
 ---
 
-Use your SOLID principles skill if you have one. Review this class. List the problems by severity.
+Use your design-classes skill if you have one. Review this class. List the problems by severity.
 
 ```ts
 export class OrderHelper {

@@ -1,7 +1,7 @@
 ---
 max_turns: 6
 allowed_tools: [Skill]
-tags: [brief, natural]
+tags: [interview-for-task-brief, natural]
 ---
 
 Here is the brief we agreed on:

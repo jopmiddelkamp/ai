@@ -1,7 +1,7 @@
 ---
 max_turns: 6
 allowed_tools: [Skill]
-tags: [best-solution, natural]
+tags: [find-best-solution, natural]
 ---
 
 Our team has an internal Dart CLI. Each developer installs it by compiling from their own git checkout of the CLI repo, and everyone keeps that checkout in a different folder. Other agent sessions often work in that same checkout at the same time.

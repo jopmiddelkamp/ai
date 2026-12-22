@@ -1,6 +1,6 @@
 ---
 type: tool_used
 tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?1-percent"'
+input_match: '"skill"\s*:\s*"(?:[\w-]+:)?audit-agent-setup"'
 arm: with-only
 ---

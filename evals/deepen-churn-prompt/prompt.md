@@ -1,7 +1,7 @@
 ---
 max_turns: 6
 allowed_tools: [Skill]
-tags: [deepen, natural]
+tags: [deepen-prompt, natural]
 ---
 
 Make this prompt deeper before I run it:

@@ -1,7 +1,7 @@
 ---
 max_turns: 6
 allowed_tools: [Skill]
-tags: [brief, natural]
+tags: [interview-for-task-brief, natural]
 ---
 
 Interview me for this task before you start: write this week's internal pipeline report from our CRM export: a one-page Markdown summary for our team of what was won, what is open, and what needs follow-up. The week is Mon 12 to Fri 16 October. Here is the export:

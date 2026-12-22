@@ -1,6 +1,6 @@
 ---
 type: tool_used
 tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?plan-consensus"'
+input_match: '"skill"\s*:\s*"(?:[\w-]+:)?reach-plan-consensus"'
 arm: with-only
 ---

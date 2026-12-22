@@ -2,7 +2,7 @@
 # SessionStart hook: say so when an agent CLI (codex, agy) needs attention.
 # Prints nothing, so costs no context, except in two cases:
 # - out of sync: the installed version differs from the `verified-version`
-#   in the matching skill (skills/codex-cli, skills/agy-cli);
+#   in the matching skill (skills/run-codex-cli, skills/run-antigravity-cli);
 # - update available: a newer release exists. Only codex has a source for
 #   this (GitHub releases); agy updates itself.
 # The newest versions come from a cache, ~/.claude/agent-clis/latest.json.
@@ -34,17 +34,21 @@ newer() { # a b: true when a is a higher version than b
 
 notes=()
 for cli in codex agy; do
+  case $cli in
+    codex) skill=run-codex-cli ;;
+    agy) skill=run-antigravity-cli ;;
+  esac
   command -v "$cli" >/dev/null || continue
   installed=$("$cli" --version 2>/dev/null | semver)
   [ -n "$installed" ] || continue
-  verified=$(grep -m1 'verified-version:' "$skills/$cli-cli/SKILL.md" 2>/dev/null | semver)
+  verified=$(grep -m1 'verified-version:' "$skills/$skill/SKILL.md" 2>/dev/null | semver)
   latest=$(jq -r --arg c "$cli" '.[$c] // ""' "$cache" 2>/dev/null)
 
   if [ -n "$latest" ] && newer "$latest" "$installed"; then
     notes+=("$cli $latest is available (installed: $installed)")
   fi
   if [ -n "$verified" ] && [ "$verified" != "$installed" ]; then
-    notes+=("the $cli-cli skill was written for $cli $verified, but $installed is installed")
+    notes+=("the $skill skill was written for $cli $verified, but $installed is installed")
   fi
 done
 

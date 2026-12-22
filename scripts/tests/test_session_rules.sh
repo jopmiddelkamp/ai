@@ -14,7 +14,7 @@ run() { CLAUDE_PROJECT_DIR="$1" bash "$repo/hooks/session-rules.sh"; }
 
 for place in gflow sflow plain; do
   out=$(run "$sandbox/$place")
-  for text in "ai:plan-consensus" "ai:second-opinion" "No outside check" "bug fixes included" "**Outside check:**"; do
+  for text in "ai:reach-plan-consensus" "ai:get-second-opinion" "No outside check" "bug fixes included" "**Outside check:**"; do
     assert_contains "$out" "$text" "$place: the rule names $text"
   done
 done
@@ -24,12 +24,12 @@ for flow in gflow sflow; do
   assert_contains "$out" "--no-worktree" "$flow: the rule covers a session in a worktree"
 done
 assert_eq "" "$(run "$sandbox/plain" | grep -E 'gflow|sflow')" "a normal repo gets no branch rule"
-assert_contains "$(run "$sandbox")" "ai:second-opinion" "a folder without git gets the rule"
+assert_contains "$(run "$sandbox")" "ai:get-second-opinion" "a folder without git gets the rule"
 assert_eq "true" "$([ "$(run "$sandbox/gflow" | wc -w)" -lt 380 ] && echo true)" "the rule stays under 380 words"
 
 assert_contains "$(run "$sandbox/plain")" "Both routes use one model" "both routes use one model"
 
-for skill in second-opinion plan-consensus; do
+for skill in get-second-opinion reach-plan-consensus; do
   assert_file "$repo/skills/$skill/SKILL.md" "the skill $skill in the rule exists"
 done
 assert_eq "startup|clear|compact" "$(jq -r '.hooks.SessionStart[] | select(.hooks[].command | test("session-rules")) | .matcher' "$repo/hooks/hooks.json")" "hooks.json registers the rule for new, cleared and compacted sessions"

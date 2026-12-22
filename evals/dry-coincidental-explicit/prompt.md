@@ -4,7 +4,7 @@ allowed_tools: [Skill]
 tags: [dry, explicit]
 ---
 
-Use your DRY principles skill if you have one. These two input types in our payments service look duplicated. Should I extract a shared base type for them? Payments and transfers are owned by different teams, and transfer limits are about to get a new compliance rule.
+Use your handle-duplicate-logic skill if you have one. These two input types in our payments service look duplicated. Should I extract a shared base type for them? Payments and transfers are owned by different teams, and transfer limits are about to get a new compliance rule.
 
 ```ts
 export interface CreatePaymentInput { amount: number; currency: string; description: string }
