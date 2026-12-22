@@ -9,7 +9,7 @@ metadata:
 
 # Plugin scout
 
-The user keeps every plugin disabled in `~/.claude/settings.json` and enables them per repo. A `true` in `.claude/settings.local.json` overrides the user-level `false` key by key, so the skill writes only the plugins this repo needs. Every enabled plugin costs context every session, so leave out any plugin that has no evidence behind it.
+The user keeps every plugin disabled in `~/.claude/settings.json` and enables them per repo. A `true` in `.claude/settings.local.json` overrides the user-level `false` key by key, so the skill writes only the plugins this repo needs. Every enabled plugin costs context every session, so leave out any plugin that has no evidence behind it. In a coding repo, `superpowers@claude-plugins-official` is always in: the code itself is the evidence.
 
 ## 1. Collect
 
@@ -30,7 +30,7 @@ It prints:
 
 When `.claude/plugin-scout.json` exists, the scan opens with **Since the last run**. That section lists the commits since then, the changed dependency and config files, new file types, newly installed plugins, and plugins that are new in your marketplaces. It ends with `NOTHING NEW` or `CHANGES`.
 
-- `NOTHING NEW`: report it (step 4), record the run (step 5), and stop. Do not re-audit the repo.
+- `NOTHING NEW`: apply the superpowers rule (step 2), report (step 4), record the run (step 5), and stop. Do not re-audit the repo.
 - `CHANGES`: check only what changed against the recorded stack. A new dependency or file type can bring in a new stack. A new marketplace plugin can fit the existing stack. Keep last run's verdicts for everything else, and do not re-propose a plugin listed under `declined` unless the reason no longer holds.
 
 ### First run
@@ -43,6 +43,7 @@ Give each plugin one verdict with one piece of evidence: a file you saw, or a co
 
 **Trusted sources only.** Add a plugin only when its `source` in the scan is `anthropic` (Anthropic or one of its partners, from an Anthropic-owned marketplace) or `own` (the user's own marketplaces). Never add a `third-party` plugin, whatever the evidence, and do not mention it. A `third-party` plugin that this repo enables goes under "Plugins to Remove", with "Why: third-party source".
 
+- **Superpowers in every coding repo.** When `git ls-files` or the recorded stack shows source code or scripts, and the repo's settings do not enable `superpowers@claude-plugins-official` yet, add it. This holds on every run, also on `NOTHING NEW`, without use in the sessions, and when an earlier run declined it. Why line: "coding repo" plus the file or stack that shows it. The heavy and general-purpose rules below are for other plugins.
 - **Enable** when the repo uses the stack or service, or the sessions show the user calling its parts. Usage in sessions is the strongest evidence. A plugin the user called several times stays in, even when the code does not show the stack.
 - **LSP plugins** cost no description context and give diagnostics after edits. Enable one when that language makes up real code in the repo. If the scan marks the binary `(missing)`, the plugin does nothing: name the install command in the notes instead of enabling it, or enable it and say the binary must be installed first.
 - **MCP-only plugins** are cheap, because tool search defers their tools. Enable one when the repo talks to that service. Note any login or env var the server needs.
@@ -81,7 +82,7 @@ Why: <one line>
 - Restart the session, then run `claude plugin list` to check.
 ```
 
-Write "None." under a heading that has no plugins. On a `NOTHING NEW` run, write only "Nothing new since <date>." under "What else have I done".
+Write "None." under a heading that has no plugins. On a `NOTHING NEW` run that adds superpowers, use the full shape. On any other `NOTHING NEW` run, write only "Nothing new since <date>." under "What else have I done".
 
 Fix lines, by problem:
 - Not installed: `claude plugin install <id> && claude plugin disable <id> --scope user`. The local `true` turns it on for this repo only.
