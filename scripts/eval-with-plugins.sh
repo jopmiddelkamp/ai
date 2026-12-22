@@ -77,6 +77,7 @@ for src in "$REPO_ROOT"/evals/$glob/; do
   cp -R "$src" "$dest"
   mkdir -p "$dest/ai-plugin"
   cp -R "$REPO_ROOT/.claude-plugin" "$REPO_ROOT/skills" "$REPO_ROOT/output-styles" "$dest/ai-plugin/"
+  cp -R "$REPO_ROOT/hooks" "$dest/ai-plugin/"
 
   for i in "${!names[@]}"; do
     cp -R "${paths[$i]}" "$dest/${names[$i]}-plugin"

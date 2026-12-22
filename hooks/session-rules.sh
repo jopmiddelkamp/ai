@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# SessionStart hook: give Claude the rule for the outside check, and in a repo
+# that uses gflow or sflow also the rule for the work branch.
+# Why every session: Claude can fix a security bug without loading any
+# Superpowers skill, so a hook on those skills misses that work.
+set -uo pipefail
+
+cat <<'RULE'
+# Outside check (the user's rule, from the ai plugin)
+
+Superpowers has no step for models from other companies. This rule adds one. It applies in two cases:
+- You will write a design doc, or a plan without a design doc.
+- You will change code that touches security, money, keys or a data migration, bug fixes included.
+
+For all other work, ignore this rule.
+
+1. Ask the user to pick a route in the same message in which you present the approach or the planned fix. Put your recommendation first, with one or two sentences about this task. The user decides. Do not ask when the user already named a route.
+   - **Consensus:** `ai:plan-consensus` with Codex and Gemini, effort high, at most 2 rounds. Always recommend this for security, money, keys and data migrations, and for work that is hard to undo.
+   - **Second opinion:** `ai:second-opinion` with Codex, effort high.
+   - **No outside check.** For a clear change that is easy to undo.
+2. Write the choice in the design doc or plan: `**Outside check:** <route>`.
+3. Run the check on the written design doc, plan or planned fix, before the user approves it and before you change code.
+4. After a build on the consensus route, run `ai:second-opinion` on the diff before you finish the branch.
+RULE
+
+repo_root=$(git -C "${CLAUDE_PROJECT_DIR:-$PWD}" rev-parse --show-toplevel 2>/dev/null) || exit 0
+if [ -d "$repo_root/.gflow" ]; then
+  flow=gflow
+elif [ -d "$repo_root/.sflow" ]; then
+  flow=sflow
+else
+  exit 0
+fi
+
+cat <<RULE
+
+# Work branch (the user's rule, from the ai plugin)
+
+In this repo, $flow makes every work branch. Before your first commit, design docs and plans included, the present branch must come from \`$flow start\`. A \`claude/...\` branch does not count, because $flow cannot finish it. This also holds when a skill says that the present worktree is good enough.
+- When the user has picked the approach, run \`$flow start <feature|fix|chore|docs|refactor> --name <name>\`. Only then write the doc.
+- When this session already runs in a linked worktree, add \`--no-worktree\`.
+RULE
