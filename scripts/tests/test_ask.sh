@@ -61,7 +61,7 @@ for cli in codex agy; do
   run good "$cli" src/a.js
   assert_rc 0 "$code" "$cli: a good answer exits 0"
   assert_eq "APPROVE" "$(jq -r .verdict "$answer")" "$cli: the answer file holds the verdict"
-  assert_contains "$output" "SENT $cli: prompt.md src/a.js" "$cli: lists what was sent"
+  assert_contains "$output" "SENT $cli: prompt src/a.js" "$cli: lists what was sent"
   assert_contains "$(cat "$answer.sent.md")" "const answer = 42;" "$cli: the sent text holds the file"
 done
 run good codex src/a.js
@@ -130,6 +130,40 @@ $key_name = abc.def.${plain}7
 $secret_name: '$plain.$plain'
 $token_name = $token
 VALUES
+while IFS= read -r line; do
+  printf '%s\n' "$line" >"$project/src/value.txt"
+  run good codex src/value.txt
+  assert_not_sent "src/value.txt:1" "a real value: ${line%%[:=]*}, dotted or short"
+done <<VALUES
+$password_name: correct.horse.battery.staple
+$password_name="Bluebird$((7000 + 391))"
+VALUES
+echo "$token_name=generateSessionToken()" >"$project/src/value.txt"
+run good codex src/value.txt; assert_rc 0 "$code" "a call without spaces is sent"
+echo "$password_name=\"${long_name}7391\"" >"$project/src/value.txt"
+ASK_ALLOW=$long_name run good codex src/value.txt; assert_not_sent "src/value.txt:1" "allowing a part of a value"
+
+echo "FROM THE REPO" >"$project/prompt.md"
+run good codex prompt.md
+assert_contains "$(cat "$answer.sent.md")" "Judge this." "a repo file named prompt.md does not replace the prompt"
+assert_contains "$(cat "$answer.sent.md")" "FROM THE REPO" "a repo file named prompt.md is sent too"
+printf 'diff --git a/config/.env b/config/.env\n+++ b/config/.env\n+A=1\n' >"$project/src/change.diff"
+run good codex src/change.diff; assert_not_sent "config/.env" "a diff of a .env file"
+cp "$sandbox/prompt.md" "$sandbox/prompt.env"
+output=$(cd "$project" && PATH="$clis:$tools:/usr/bin:/bin" FAKE_MODE=good FAKE_LOG="$sandbox/call" bash "$ask" codex high "$sandbox/prompt.env" "$answer" 2>&1)
+assert_contains "$output" "MISSING codex" "a prompt with a secret file name is refused"
+aws_key="AKIA$(printf 'A%.0s' $(seq 16))"
+echo x >"$project/src/$aws_key.txt"; git -C "$project" add -f "src/$aws_key.txt"
+run good codex src/a.js; assert_not_sent "names.txt" "a key in a file name"
+git -C "$project" rm -q --cached "src/$aws_key.txt"
+long_doc="2026-12-22-a-long-title-$(echo for-a-design-document).md"
+echo x >"$project/$long_doc"; run good codex "$long_doc"; assert_rc 0 "$code" "a long document name is sent"
+mkdir "$sandbox/out/locked"; chmod 500 "$sandbox/out/locked"; answer="$sandbox/out/locked/answer.json"
+run good codex; assert_missing "cannot write" "a folder that cannot be written"
+answer="$sandbox/out/answer.json"
+fake_answer='{"verdict":"REVISE","summary":"s","blocking_issues":["x"],"suggestions":[],"assumptions":[],"confidence":"low"}' run good codex
+assert_missing "wrong format" "a malformed issue"
+
 ASK_ALLOW=token run good codex src/a.js; assert_not_sent "not its name" "allowing the name of a secret"
 
 head -c 600000 /dev/zero | tr '\0' ' ' >"$project/src/big.txt"

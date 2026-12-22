@@ -9,8 +9,13 @@ Decision:
 - no flow repository, or no lifecycle command       -> no output (normal permission flow)
 - lifecycle command                                 -> deny, with the flow alternative
 - lifecycle command with GFLOW_BYPASS=1 or SFLOW_BYPASS=1 -> ask the user to confirm
-- lifecycle command in a folder named by a variable -> ask, because the repository is unknown
+- lifecycle command in a folder named by a variable -> ask, because the repository is unknown.
+  A variable that the same command sets to a plain value is filled in. From outside a flow
+  repository an unknown folder stays silent, or every normal repository would get questions.
+
+It allows `git branch -d`: a merged work branch stays behind locally after `gflow finish`.
 """
+import io
 import json
 import os
 import re
@@ -19,7 +24,9 @@ import sys
 from typing import NamedTuple
 
 FLOWS = ("gflow", "sflow")
-SEPARATORS = {"&&", "||", ";", "|", "&", "(", ")", "|&", ";;"}
+SEPARATOR_CHARACTERS = ";&|()\n"
+SHELL_KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "{", "!"}
+WRAPPERS = {"command", "exec", "time", "nohup", "xargs", "env", "sudo"}
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
 SHELLS = {"bash", "sh", "zsh"}
 
@@ -28,6 +35,7 @@ TAG_READ_FLAGS = ("-l", "--list", "-n", "--contains", "--no-contains", "--sort",
 BRANCH_READ_FLAGS = ("-l", "--list", "-a", "--all", "-r", "--remotes", "-v", "-vv", "--verbose",
                      "--show-current", "--contains", "--no-contains", "--merged", "--no-merged",
                      "--points-at", "--format", "--sort", "--column")
+BRANCH_SETTING_FLAGS = ("-u", "--set-upstream-to", "--unset-upstream", "--edit-description")
 BRANCH_LOCAL_DELETE_FLAGS = ("-d", "-D", "--delete")
 BRANCH_OPTIONS_WITH_VALUE = ("-u", "--set-upstream-to", "--sort", "--format", "--contains",
                              "--no-contains", "--merged", "--no-merged", "--points-at")
@@ -42,19 +50,35 @@ class Violation(NamedTuple):
 
 def strip_heredocs(command):
     """Remove heredoc bodies: they are data (commit messages, files), not commands."""
-    return re.sub(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|$)", " ", command, flags=re.S)
+    return re.sub(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|$)", "\n", command, flags=re.S)
+
+
+class ScriptStream(io.StringIO):
+    """shlex drops a comment with readline(). Keep the line end, because it ends a command too."""
+
+    def readline(self, *arguments):
+        line = super().readline(*arguments)
+        if line.endswith("\n"):
+            self.seek(self.tell() - 1)
+        return line
 
 
 def segments(command):
-    """Split a shell command line into simple commands (lists of words)."""
-    lexer = shlex.shlex(strip_heredocs(command), posix=True, punctuation_chars=True)
+    """Split a shell command line into simple commands (lists of words).
+
+    Each parenthesis is its own item, so the caller can see where a subshell starts and ends.
+    """
+    script = strip_heredocs(command).replace("\\\n", " ")
+    lexer = shlex.shlex(ScriptStream(script), posix=True, punctuation_chars=SEPARATOR_CHARACTERS + "<>")
+    lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     current, result = [], []
     for token in lexer:
-        if token in SEPARATORS or set(token) <= set(";&|()"):
+        if token and set(token) <= set(SEPARATOR_CHARACTERS):
             if current:
                 result.append(current)
             current = []
+            result.extend([character] for character in token if character in "()")
         else:
             current.append(token)
     if current:
@@ -70,6 +94,37 @@ def has_flag(args, flags):
 def short_flags(args):
     """All letters of the short options, so "-ln" counts as -l and -n."""
     return {letter for a in args if re.match(r"^-[A-Za-z0-9]+$", a) for letter in a[1:]}
+
+
+def has_attached_name(args, letters):
+    """True for `-b name`, `-bname` and `-qb name`."""
+    return any(re.match(rf"^-[qfl]*[{letters}]", a) for a in args)
+
+
+def without_option(args, names):
+    """`args` without the options in `names` and their values."""
+    kept, skip = [], False
+    for a in args:
+        if skip:
+            skip = False
+        elif a in names:
+            skip = True
+        elif not a.startswith(tuple(f"{name}=" for name in names)):
+            kept.append(a)
+    return kept
+
+
+def az_violation(args):
+    positional = [a for a in args if not a.startswith("-")]
+    if positional[:3] == ["repos", "pr", "create"]:
+        return "az repos pr create"
+    if positional[:2] == ["repos", "ref"] and positional[2:3] in (["create"], ["delete"]):
+        return "az repos ref " + positional[2]
+    options = " ".join(args).replace("=", " ").lower()
+    completes = "--status completed" in options or "--auto-complete true" in options
+    if positional[:3] == ["repos", "pr", "update"] and completes:
+        return "az repos pr update (complete a pull request)"
+    return None
 
 
 def git_violation(sub, args):
@@ -92,7 +147,8 @@ def git_violation(sub, args):
     if sub == "branch":
         if has_flag(args, ("-m", "-M", "--move", "-c", "-C", "--copy")):
             return "git branch (rename or copy a branch)"
-        if has_flag(args, BRANCH_LOCAL_DELETE_FLAGS) or has_flag(args, BRANCH_READ_FLAGS):
+        changes_setting = has_flag(args, BRANCH_SETTING_FLAGS) or any(a.startswith("-u") for a in args)
+        if changes_setting or has_flag(args, BRANCH_LOCAL_DELETE_FLAGS) or has_flag(args, BRANCH_READ_FLAGS):
             return None
         names = []
         skip = False
@@ -104,12 +160,16 @@ def git_violation(sub, args):
             elif not a.startswith("-"):
                 names.append(a)
         return "git branch <name> (create a branch)" if names else None
-    if sub == "checkout" and has_flag(args, ("-b", "-B", "--orphan")):
+    if sub == "checkout" and (short_flags(args) & set("bB") or has_attached_name(args, "bB") or has_flag(args, ("--orphan",))):
         return "git checkout -b (create a branch)"
-    if sub == "switch" and has_flag(args, ("-c", "-C", "--create", "--force-create", "--orphan")):
+    if sub == "switch" and (has_attached_name(args, "cC") or has_flag(args, ("--create", "--force-create", "--orphan"))):
         return "git switch -c (create a branch)"
-    if sub == "worktree" and positional[:1] == ["add"] and has_flag(args, ("-b", "-B", "--orphan")):
-        return "git worktree add -b (create a branch)"
+    if sub == "worktree" and positional[:1] == ["add"]:
+        # Without a branch or commit, git makes a branch with the name of the folder.
+        is_detached = has_flag(args, ("-d", "--detach"))
+        makes_implicit_branch = len(positional) == 2 and not is_detached
+        if makes_implicit_branch or has_attached_name(args, "bB") or has_flag(args, ("--orphan",)):
+            return "git worktree add (create a branch)"
     if sub == "push":
         if has_flag(args, ("--tags", "--follow-tags", "--mirror")):
             return "git push --tags"
@@ -130,11 +190,16 @@ def violation(words, base, depth=0):
     name = os.path.basename(words[0])
     rest = words[1:]
 
-    if name in ("command", "exec", "time", "nohup", "xargs", "env", "sudo"):
+    if name in SHELL_KEYWORDS:
         return violation(rest, base, depth)
-    if name in SHELLS and "-c" in rest and depth < 2:
-        script = rest[rest.index("-c") + 1:rest.index("-c") + 2]
-        return first_violation(script[0], base, depth + 1) if script else None
+    if name in WRAPPERS:
+        while rest and rest[0].startswith("-"):
+            rest = rest[1:]
+        return violation(rest, base, depth)
+    if name in SHELLS and depth < 2:
+        # Matches -c, and option groups such as -lc.
+        script_at = next((i + 1 for i, a in enumerate(rest) if re.match(r"^-[a-z]*c$", a)), len(rest))
+        return first_violation(rest[script_at], base, depth + 1) if script_at < len(rest) else None
     if name == "eval" and depth < 2:
         return first_violation(" ".join(rest), base, depth + 1)
 
@@ -150,13 +215,11 @@ def violation(words, base, depth=0):
     elif name in ("gh", "az") and ("--help" in rest or "-h" in rest):
         found = None
     elif name == "gh":
-        positional = [a for a in rest if not a.startswith("-")]
+        positional = [a for a in without_option(rest, ("-R", "--repo")) if not a.startswith("-")]
         if positional[:2] in (["pr", "create"], ["pr", "merge"], ["release", "create"]):
             found = "gh " + " ".join(positional[:2])
     elif name == "az":
-        positional = [a for a in rest if not a.startswith("-")]
-        if positional[:3] == ["repos", "pr", "create"]:
-            found = "az repos pr create"
+        found = az_violation(rest)
     return violation_in(base, found) if found else None
 
 
@@ -177,7 +240,20 @@ def first_violation(command, base, depth=0):
         for target in moves:
             base = os.path.join(base, os.path.expanduser(target.strip("'\"")))
         return violation_in(base, coarse.group(0).strip())
+    outer_folders = []
+    variables = {}
     for words in parts:
+        if words == ["("]:
+            outer_folders.append(base)
+            continue
+        if words == [")"]:
+            # A `cd` inside parentheses ends with them.
+            base = outer_folders.pop() if outer_folders else base
+            continue
+        words = [fill_in(word, variables) for word in words]
+        variables.update(assignments(words))
+        while words and words[0] in SHELL_KEYWORDS:
+            words = words[1:]
         if words[:1] == ["cd"] and len(words) > 1:
             base = os.path.join(base, os.path.expanduser(words[1]))
             continue
@@ -185,6 +261,18 @@ def first_violation(command, base, depth=0):
         if found:
             return found
     return None
+
+
+def fill_in(word, variables):
+    return re.sub(r"\$(?:\{(\w+)\}|(\w+))",
+                  lambda match: variables.get(match.group(1) or match.group(2), match.group(0)), word)
+
+
+def assignments(words):
+    """The variables that a command such as `A=1 B=2` or `export A=1` sets."""
+    names = words[1:] if words[:1] in (["export"], ["local"]) else words
+    pairs = [re.match(r"^(\w+)=(.*)$", word, flags=re.S) for word in names]
+    return {pair.group(1): pair.group(2) for pair in pairs} if all(pairs) else {}
 
 
 def git_top_level(path):

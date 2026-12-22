@@ -30,6 +30,7 @@ want=$(( $(sed -n 's/^max_turns: //p' "$repo/evals/prcs-suggestion/prompt.md") +
 assert_contains "$prompt" "max_turns: $want" "max_turns rises by 2 per named plugin"
 assert_file "$case_dir/ai-plugin/skills/pr-comment-style/SKILL.md" "the ai plugin holds the skills"
 assert_file "$case_dir/ai-plugin/output-styles/eli5.md" "the ai plugin holds the output style"
+assert_file "$case_dir/ai-plugin/scripts/check-secrets.sh" "the ai plugin holds the secret scan"
 assert_file "$case_dir/ai-plugin/hooks/hooks.json" "the ai plugin holds the hooks"
 assert_file "$case_dir/fake-plugin/.claude-plugin/plugin.json" "the named plugin is copied"
 assert_contains "$(cat "$case_dir/graders/fake-fired.md" 2>/dev/null)" '"fake:' "a grader checks that a skill of the named plugin ran"

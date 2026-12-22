@@ -19,11 +19,22 @@ decision() { run "$1" "$2" | jq -r '.hookSpecificOutput.permissionDecision'; }
 for flow in gflow sflow; do
   for command in "git switch -c x" "git checkout -b x" "git merge x" "git tag 1.0.0" \
                  "git worktree add ../x -b x" "git push origin --delete x" \
-                 "gh pr create --fill" "gh pr merge 1" "bash -c 'git merge x'"; do
+                 "gh pr create --fill" "gh pr merge 1" "bash -c 'git merge x'" \
+                 $'git status\ngit merge x' $'git status # it is fine\ngit merge x' $'git \\\n  merge x' \
+                 $'cat <<EOF >a\ntext\nEOF\ngit merge x' \
+                 "(cd /tmp && git status) && git merge x" "if true; then git merge x; fi" \
+                 "git checkout -bx" "git switch -cx" "git worktree add ../x" \
+                 "bash -lc 'git merge x'" "env -i git merge x" "gh -R o/r pr merge 1" "gh pr merge --repo=o/r 1" \
+                 "az repos pr create" "az repos pr update --id 1 --status completed" "az repos ref delete --name heads/x"; do
     assert_eq "deny" "$(decision "$sandbox/$flow" "$command")" "$flow: denies $command"
   done
   for command in "git push -u origin x" "git commit -m x" "git switch develop" "git branch -D x" \
-                 "git merge --abort" "git tag --list" "gh pr view 1" "$flow start fix --name x"; do
+                 "git merge --abort" "git tag --list" "gh pr view 1" "$flow start fix --name x" \
+                 "git branch --set-upstream-to=origin/x x" "git branch -u origin/x x" "git branch --edit-description x" \
+                 "git worktree add --detach ../x" "git worktree add ../x develop" "git switch --track origin/x" \
+                 $'git commit -m "one\ngit merge x"' $'cat <<EOF >a\ngit merge x\nEOF' "# git merge x" \
+                 "az repos pr update --id 1 --title x" "(cd $sandbox/plain && git merge x)" \
+                 "W=$sandbox/plain; cd \$W && git merge x"; do
     assert_eq "" "$(run "$sandbox/$flow" "$command")" "$flow: allows $command"
   done
   assert_contains "$(run "$sandbox/$flow" "git merge x")" "$flow finish" "$flow: the reason names $flow"
@@ -34,6 +45,8 @@ done
 
 assert_eq "" "$(run "$sandbox/plain" "git merge x")" "a normal repo is silent"
 assert_eq "" "$(run "$sandbox/gflow" "cd $sandbox/plain && git merge x")" "cd to a normal repo is silent"
+assert_eq "deny" "$(decision "$sandbox/plain" "W=$sandbox/sflow; git -C \$W merge x")" "a variable set in the same command is filled in"
+assert_eq "" "$(run "$sandbox/plain" 'git -C "$W" merge x')" "an unknown folder stays silent outside a flow repo"
 assert_eq "deny" "$(decision "$sandbox/plain" "cd $sandbox/sflow && git merge x")" "cd to an sflow repo is denied"
 assert_eq "Bash" "$(jq -r '.hooks.PreToolUse[] | select(.hooks[0].command | test("flow-guard")) | .matcher' "$repo/hooks/hooks.json")" "hooks.json registers the guard for Bash"
 

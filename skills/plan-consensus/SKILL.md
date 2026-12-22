@@ -20,7 +20,7 @@ flowchart TD
 
 ## 1. Ask the setup questions
 
-Do this first, before you read files, load another skill or check for the CLIs. Use the AskUserQuestion tool when it is available. Otherwise ask in your reply, and stop there. Skip only what the user or the chosen route already named. A wish such as "until they agree" names no number of rounds, so ask.
+Do this first, before you read files, load another skill or check for the CLIs. Use the AskUserQuestion tool when it is available. Otherwise ask in your reply, and stop there. Skip only what the user already named. The defaults of the consensus route count only when the user picked that route from the route question, not when they ask for this skill directly. A wish such as "until they agree" names no number of rounds, so ask.
 
 | Question | Options, in this order |
 |---|---|
@@ -32,7 +32,7 @@ Never assume an answer. The recommended options are for the user to pick. Do not
 
 ## 2. Set up
 
-1. Load the skill `ai:second-opinion` with the Skill tool. Its sections 2 to 4 say how to pick the files, how to call a model and what to do when a call fails. They apply here in full.
+1. Load the skill `ai:second-opinion` with the Skill tool. Its sections 2 to 4 say how to pick the files, how to call a model and what to do when a call fails. They apply here, with one exception. When one model is missing, do not offer another one: continue with the rest, as section 4 says.
 2. Make a run folder in the scratchpad: `<scratch>/plan-consensus-<timestamp>/`.
 3. Write the draft to `plan-v1.md` there. If the draft is a repo file, copy it. Do not change the repo file before section 5.
 4. Create `decisions.md` with one row per point: id, source model, point, `accepted` or `rejected`, reason, round.

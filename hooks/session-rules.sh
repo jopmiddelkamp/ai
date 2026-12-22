@@ -9,7 +9,7 @@ cat <<'RULE'
 # Outside check (the user's rule, from the ai plugin)
 
 Superpowers has no step for models from other companies. This rule adds one. It applies in two cases:
-- You will write a design doc, or a plan without a design doc.
+- You will present a new design, in a design doc, in a plan or only in the chat.
 - You will change code that touches security, money, keys or a data migration, bug fixes included.
 
 For all other work, ignore this rule.
@@ -17,8 +17,8 @@ For all other work, ignore this rule.
 1. Ask the user to pick a route in the same message in which you present the approach or the planned fix. Put your recommendation first, with one or two sentences about this task. The user decides. Do not ask when the user already named a route.
    - **Consensus:** `ai:plan-consensus` with Codex and Gemini, effort high, at most 2 rounds. Always recommend this for security, money, keys and data migrations, and for work that is hard to undo.
    - **Second opinion:** `ai:second-opinion` with Codex, effort high.
-   - **No outside check.** For a clear change that is easy to undo.
-2. Write the choice in the design doc or plan: `**Outside check:** <route>`.
+   - **No outside check.** Then call no outside model, and skip steps 3 and 4. For a clear change that is easy to undo.
+2. If there is a design doc or plan, write the choice in it: `**Outside check:** <route>`.
 3. Run the check on the written design doc, plan or planned fix, before the user approves it and before you change code.
 4. After a build on the consensus route, run `ai:second-opinion` on the diff before you finish the branch.
 RULE

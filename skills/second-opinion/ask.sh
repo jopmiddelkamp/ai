@@ -32,9 +32,6 @@ model=$1 effort=$2 prompt=$3 answer=$4
 shift 4
 case "$model" in codex | agy) ;; *) usage ;; esac
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/ask.XXXXXX") || exit 1
-trap 'rm -rf "$work"' EXIT
-mkdir "$work/parts" "$work/empty"
 # The call runs in another folder, so a relative path would point to the wrong place.
 case "$answer" in /*) ;; *) answer="$PWD/$answer" ;; esac
 sent="$answer.sent.md"
@@ -44,6 +41,10 @@ missing() { # reason
   printf 'MISSING %s: %s\n' "$model" "$1"
   exit 1
 }
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/ask.XXXXXX") || missing "cannot make a temporary folder"
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/parts/files" "$work/empty" || missing "cannot make a temporary folder"
 
 is_secret_path() { # path
   local lower
@@ -60,40 +61,76 @@ is_secret_path() { # path
 
 copy_part() { # source path_in_parts
   if [ ! -f "$1" ] || ! grep -qI '' "$1"; then missing "$1 is not a readable text file"; fi
-  mkdir -p "$(dirname "$work/parts/$2")"
-  cp "$1" "$work/parts/$2"
+  mkdir -p "$(dirname "$work/parts/$2")" && cp "$1" "$work/parts/$2" || missing "cannot copy $1"
+}
+
+refuse_secret_paths_in_diff() { # file
+  local path
+  while IFS= read -r path; do
+    if is_secret_path "$path"; then missing "the diff holds $path, which can hold secrets, nothing was sent"; fi
+  done < <(sed -nE 's#^(---|\+\+\+) "?[ab]/([^"]*)"?.*#\2#p; s#^diff --git "?a/(.*) "?b/.*#\1#p' "$1")
 }
 
 # Changes only the copies that are scanned, never the text that is sent.
-# - Code such as `token = makeToken()` is not a secret: an unquoted value
-#   of letters that is a call or a property. A real value has quotes or digits.
-# - The words in ASK_ALLOW are blanked, because the user said so.
+# - Code such as `token = makeToken()` is not a secret. It is an unquoted value of
+#   letters: a call, or a property with more code behind it. At the end of a line,
+#   dotted words can be a password in a settings file, so those stay.
+# - A word in ASK_ALLOW is blanked only as a whole word, because the user said so.
 hide_known_safe_words() { # directory
   find "$1" -type f -exec perl -pi -e '
     BEGIN { @allowed = grep { length } split /\n/, $ENV{ASK_ALLOW} // "" }
-    s/([:=]\s+(?:await\s+|new\s+)?)(?:[A-Za-z_]+(?=\()|[A-Za-z_]+(?:\.[A-Za-z_]+)+(?![\w\/+=.-]))/$1/g;
-    for my $word (@allowed) { s/\Q$word\E//g }
+    s/([:=]\s*(?:await\s+|new\s+)?)[A-Za-z_]+(?:\.[A-Za-z_]+)*(?=\([^()]*\))/$1/g;
+    s/([:=]\s+(?:await\s+)?)[A-Za-z_]+(?:\.[A-Za-z_]+)+(?=\s*[;,)}\]])/$1/g;
+    for my $word (@allowed) { s/(?<![A-Za-z0-9\/+_.-])\Q$word\E(?![A-Za-z0-9\/+=_.-])//g }
   ' {} +
 }
 
+# The shared scan starts at 16 characters. This adds short quoted values with a digit.
+short_secrets() { # prints path:line
+  grep -rnHiE "(secret|token|passwd|password|api[_-]?key|access[_-]?key)[\"']?[[:space:]]*[:=][[:space:]]*[\"'][^\"'[:space:]]{8,15}[\"']" . |
+    perl -ne 'print "$1:$2: possible credential\n" if /^\.\/(.*?):(\d+):.*[:=]\s*["\x27](?=[^"\x27]*\d)[^"\x27\s]{8,15}["\x27]/'
+}
+
 scan_parts() {
-  local hits word
+  local hits word scanned
   while IFS= read -r word; do
-    # The scan needs 16 characters or more, so a short word is the name of a secret, such as "token".
-    if [ -n "$word" ] && [ "${#word}" -lt 16 ]; then
+    # A short word without a digit is the name of a secret, such as "token", not its value.
+    if [ -n "$word" ] && [ "${#word}" -lt 16 ] && [[ $word != *[0-9]* ]]; then
       missing "ASK_ALLOW holds '$word'. Allow the exact value, not its name"
     fi
   done <<<"${ASK_ALLOW:-}"
 
-  cp -R "$work/parts" "$work/scan"
-  hide_known_safe_words "$work/scan"
-  hits=$(cd "$work/scan" && bash "$secret_scan" "$@" 2>&1) && return
-  missing "possible secret, nothing was sent. $(grep 'possible credential$' <<<"$hits" | tr '\n' ' ')"
+  cp -R "$work/parts" "$work/scan" && hide_known_safe_words "$work/scan" || missing "cannot prepare the secret scan"
+  # Names such as 2026-12-22-some-long-title are not secrets, so scan their words apart.
+  tr -- '-' '\n' <"$work/parts/names.txt" >"$work/scan/names.txt" || missing "cannot prepare the secret scan"
+  scanned=$(find "$work/scan" -type f | wc -l)
+  [ "$scanned" -eq "$(find "$work/parts" -type f | wc -l)" ] || missing "cannot prepare the secret scan"
+
+  hits=$(cd "$work/scan" && find . -type f -exec bash "$secret_scan" {} + 2>&1 && short_secrets)
+  case "$hits" in
+    "check-secrets.sh: clean") return ;;
+    *"possible credential"*) ;;
+    *) missing "the secret scan failed, nothing was sent" ;;
+  esac
+  hits=$(grep 'possible credential$' <<<"$hits" | sed -e 's#^\./##' -e 's#^files/##' | sort -u | tr '\n' ' ')
+  missing "possible secret, nothing was sent. $hits"
 }
 
 repo_file_names() {
   # The secret scan stops on words of 40 or more characters, so leave those names out.
-  git ls-files 2>/dev/null | grep -vE '[A-Za-z0-9_-]{40,}' | head -2000 | sed 's/^/- /'
+  git ls-files 2>/dev/null | grep -vE '[A-Za-z0-9_]{40,}' | head -2000 | sed 's/^/- /'
+}
+
+write_text() {
+  local part
+  cat "$work/parts/prompt.md" || return 1
+  printf '\n\n# Rules for your answer\n\nAnswer only in the required JSON shape. You have no tools: everything you need is in this text. Name a file that you miss in `assumptions`.\n'
+  printf '\n# File names in the repo\n\n'
+  repo_file_names
+  for part in "$@"; do
+    printf '\n# File: %s\n\n' "$part"
+    cat "$work/parts/files/$part" || return 1
+  done
 }
 
 rm -f "$answer" "$sent"
@@ -103,8 +140,10 @@ for tool in jq timeout perl; do
 done
 command -v "$model" >/dev/null || missing "the $model CLI is not installed"
 
+if is_secret_path "$prompt"; then missing "$prompt can hold secrets, nothing was sent"; fi
 copy_part "$prompt" prompt.md
-part_names=(prompt.md)
+refuse_secret_paths_in_diff "$work/parts/prompt.md"
+part_names=()
 for file in "$@"; do
   real_path=$(realpath "$file" 2>/dev/null) || missing "$file is not a readable text file"
   if is_secret_path "$file" || is_secret_path "$real_path"; then
@@ -112,25 +151,20 @@ for file in "$@"; do
   fi
   part=${file#/}
   case "/$part/" in */../*) part=${real_path#/} ;; esac
-  copy_part "$file" "$part"
+  copy_part "$file" "files/$part"
+  refuse_secret_paths_in_diff "$work/parts/files/$part"
   part_names+=("$part")
 done
-scan_parts "${part_names[@]}"
+# bash 3.2 calls an empty array unset, so expand it only when it has items.
+{ repo_file_names; printf '%s\n' ${part_names[@]+"${part_names[@]}"}; } >"$work/parts/names.txt" ||
+  missing "cannot list the file names"
+scan_parts
 
-{
-  cat "$work/parts/prompt.md"
-  printf '\n\n# Rules for your answer\n\nAnswer only in the required JSON shape. You have no tools: everything you need is in this text. Name a file that you miss in `assumptions`.\n'
-  names=$(repo_file_names)
-  [ -z "$names" ] || printf '\n# File names in the repo\n\n%s\n' "$names"
-  for part in "${part_names[@]:1}"; do
-    printf '\n# File: %s\n\n' "$part"
-    cat "$work/parts/$part"
-  done
-} >"$work/sent.md"
+write_text ${part_names[@]+"${part_names[@]}"} >"$work/sent.md" || missing "cannot build the text"
 if [ "$(wc -c <"$work/sent.md")" -gt "$MAX_BYTES" ]; then
   missing "the text is larger than $MAX_BYTES bytes, nothing was sent"
 fi
-cp "$work/sent.md" "$sent"
+cp "$work/sent.md" "$sent" || missing "cannot write $sent, nothing was sent"
 
 ask_codex() {
   timeout -k 10 "$timeout_seconds" codex exec --ignore-user-config --sandbox read-only \
@@ -147,8 +181,8 @@ ask_agy() {
     >"$work/reply.json" 2>"$answer.log"
 }
 
-printf 'SENT %s: %s\n' "$model" "${part_names[*]}"
-cd "$work/empty" || exit 1
+cd "$work/empty" || missing "cannot open the empty folder, nothing was sent"
+printf 'SENT %s: prompt%s\n' "$model" "${part_names[*]+ ${part_names[*]}}"
 "ask_$model"
 code=$?
 
@@ -170,7 +204,9 @@ jq -e '
   (.verdict | IN("PROPOSAL", "APPROVE", "REVISE"))
   and (.summary | type == "string")
   and ([.blocking_issues, .suggestions, .assumptions] | all(type == "array"))
+  and ([.suggestions[], .assumptions[]] | all(type == "string"))
+  and (.blocking_issues | all([.id, .problem, .evidence, .change] | all(type == "string")))
   and (.confidence | IN("low", "medium", "high"))
 ' "$work/answer.json" >/dev/null 2>&1 || missing "the answer has the wrong format"
-cp "$work/answer.json" "$answer"
+cp "$work/answer.json" "$answer" || missing "cannot save the answer at $answer"
 printf 'ANSWER %s: %s\n' "$model" "$answer"

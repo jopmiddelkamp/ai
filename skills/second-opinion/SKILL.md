@@ -16,13 +16,14 @@ Do this first, in one AskUserQuestion call when that tool is available. Otherwis
 | Which model? (one choice) | `Codex (Recommended)`, `Gemini` |
 | Which effort level? | `high` (recommended), `medium`, `xhigh`, `max`; the user can type another level |
 
-"OpenAI" or "GPT" means Codex. "Antigravity" or "agy" means Gemini. Never assume an answer. If the user names two models, ask both, and keep the rest of this skill the same.
+"OpenAI" or "GPT" means Codex. "Antigravity" or "agy" means Gemini. Never assume an answer. This skill asks one model. If the user names two, offer `ai:plan-consensus` instead.
 
 ## 2. Pick the files
 
 The model has no tools. It sees only your prompt, the files that you send, and the list of file names in the repo.
 
 - Send the files that the question depends on, and no others. Include the callers and tests that show how the code is used.
+- For a diff, leave out files that can hold secrets, such as `.env` files. Look at the diff before you send it.
 - Open each file first. Do not send secrets, keys, `.env` files or customer data. The script blocks known secret files and shapes, but it cannot recognize customer data.
 
 ## 3. Call the model
