@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Claude Code PreToolUse hook for Bash: in a repository that uses gflow or sflow, block raw
+git/gh/az commands that create, merge, tag or delete branches. Those go through the flow tool.
+
+A gflow repository is a git work tree whose top level has a `.gflow/` directory; sflow has `.sflow/`.
+The check is per command: `cd <dir>` and `git -C <dir>` decide which repository a command runs in.
+
+Decision:
+- no flow repository, or no lifecycle command       -> no output (normal permission flow)
+- lifecycle command                                 -> deny, with the flow alternative
+- lifecycle command with GFLOW_BYPASS=1 or SFLOW_BYPASS=1 -> ask the user to confirm
+- lifecycle command in a folder named by a variable -> ask, because the repository is unknown
+"""
+import json
+import os
+import re
+import shlex
+import sys
+from typing import NamedTuple
+
+FLOWS = ("gflow", "sflow")
+SEPARATORS = {"&&", "||", ";", "|", "&", "(", ")", "|&", ";;"}
+GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
+SHELLS = {"bash", "sh", "zsh"}
+
+TAG_READ_FLAGS = ("-l", "--list", "-n", "--contains", "--no-contains", "--sort", "--points-at",
+                  "--merged", "--no-merged", "-v", "--verify", "--format", "--column", "-i")
+BRANCH_READ_FLAGS = ("-l", "--list", "-a", "--all", "-r", "--remotes", "-v", "-vv", "--verbose",
+                     "--show-current", "--contains", "--no-contains", "--merged", "--no-merged",
+                     "--points-at", "--format", "--sort", "--column")
+BRANCH_LOCAL_DELETE_FLAGS = ("-d", "-D", "--delete")
+BRANCH_OPTIONS_WITH_VALUE = ("-u", "--set-upstream-to", "--sort", "--format", "--contains",
+                             "--no-contains", "--merged", "--no-merged", "--points-at")
+VERSION_TAG = re.compile(r"^v?\d+\.\d+\.\d+")
+
+
+class Violation(NamedTuple):
+    command: str
+    flow: str
+    is_folder_known: bool
+
+
+def strip_heredocs(command):
+    """Remove heredoc bodies: they are data (commit messages, files), not commands."""
+    return re.sub(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|$)", " ", command, flags=re.S)
+
+
+def segments(command):
+    """Split a shell command line into simple commands (lists of words)."""
+    lexer = shlex.shlex(strip_heredocs(command), posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    current, result = [], []
+    for token in lexer:
+        if token in SEPARATORS or set(token) <= set(";&|()"):
+            if current:
+                result.append(current)
+            current = []
+        else:
+            current.append(token)
+    if current:
+        result.append(current)
+    return result
+
+
+def has_flag(args, flags):
+    return any(a == f or a.startswith(f + "=") or (len(f) == 2 and a.startswith(f) and f == "-n")
+               for a in args for f in flags)
+
+
+def short_flags(args):
+    """All letters of the short options, so "-ln" counts as -l and -n."""
+    return {letter for a in args if re.match(r"^-[A-Za-z0-9]+$", a) for letter in a[1:]}
+
+
+def git_violation(sub, args):
+    # Help text and dry runs change nothing.
+    if "--help" in args or (sub == "push" and ("--dry-run" in args or "n" in short_flags(args))):
+        return None
+    positional = [a for a in args if not a.startswith("-")]
+    if sub == "tag":
+        letters = short_flags(args)
+        writes = letters & set("adsfmuF") or has_flag(args, ("--delete", "--annotate", "--sign", "--force",
+                                                              "--message", "--file", "--local-user"))
+        reads = letters & set("lnv") or has_flag(args, TAG_READ_FLAGS)
+        if not args or (reads and not writes):
+            return None
+        return "git tag (create or delete a tag)"
+    if sub == "merge":
+        if has_flag(args, ("--abort", "--continue", "--quit")):
+            return None
+        return "git merge"
+    if sub == "branch":
+        if has_flag(args, ("-m", "-M", "--move", "-c", "-C", "--copy")):
+            return "git branch (rename or copy a branch)"
+        if has_flag(args, BRANCH_LOCAL_DELETE_FLAGS) or has_flag(args, BRANCH_READ_FLAGS):
+            return None
+        names = []
+        skip = False
+        for a in args:
+            if skip:
+                skip = False
+            elif a in BRANCH_OPTIONS_WITH_VALUE:
+                skip = True
+            elif not a.startswith("-"):
+                names.append(a)
+        return "git branch <name> (create a branch)" if names else None
+    if sub == "checkout" and has_flag(args, ("-b", "-B", "--orphan")):
+        return "git checkout -b (create a branch)"
+    if sub == "switch" and has_flag(args, ("-c", "-C", "--create", "--force-create", "--orphan")):
+        return "git switch -c (create a branch)"
+    if sub == "worktree" and positional[:1] == ["add"] and has_flag(args, ("-b", "-B", "--orphan")):
+        return "git worktree add -b (create a branch)"
+    if sub == "push":
+        if has_flag(args, ("--tags", "--follow-tags", "--mirror")):
+            return "git push --tags"
+        if has_flag(args, ("--delete", "-d")) or any(p.startswith(":") for p in positional[1:]):
+            return "git push --delete (delete a remote branch or tag)"
+        if any("refs/tags/" in p or VERSION_TAG.match(p) for p in positional[1:]):
+            return "git push <tag>"
+    return None
+
+
+def violation(words, base, depth=0):
+    """The Violation in `words`, or None. `base` is the directory the command runs in."""
+    # Skip leading VAR=value assignments.
+    while words and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[0]):
+        words = words[1:]
+    if not words:
+        return None
+    name = os.path.basename(words[0])
+    rest = words[1:]
+
+    if name in ("command", "exec", "time", "nohup", "xargs", "env", "sudo"):
+        return violation(rest, base, depth)
+    if name in SHELLS and "-c" in rest and depth < 2:
+        script = rest[rest.index("-c") + 1:rest.index("-c") + 2]
+        return first_violation(script[0], base, depth + 1) if script else None
+    if name == "eval" and depth < 2:
+        return first_violation(" ".join(rest), base, depth + 1)
+
+    found = None
+    if name == "git":
+        i = 0
+        while i < len(rest) and rest[i].startswith("-"):
+            if rest[i] == "-C" and i + 1 < len(rest):
+                base = os.path.join(base, os.path.expanduser(rest[i + 1]))
+            i += 2 if rest[i] in GIT_OPTIONS_WITH_VALUE else 1
+        if i < len(rest):
+            found = git_violation(rest[i], rest[i + 1:])
+    elif name in ("gh", "az") and ("--help" in rest or "-h" in rest):
+        found = None
+    elif name == "gh":
+        positional = [a for a in rest if not a.startswith("-")]
+        if positional[:2] in (["pr", "create"], ["pr", "merge"], ["release", "create"]):
+            found = "gh " + " ".join(positional[:2])
+    elif name == "az":
+        positional = [a for a in rest if not a.startswith("-")]
+        if positional[:3] == ["repos", "pr", "create"]:
+            found = "az repos pr create"
+    return violation_in(base, found) if found else None
+
+
+def first_violation(command, base, depth=0):
+    """Walk the command line. `cd <dir>` moves the directory for the commands after it."""
+    try:
+        parts = segments(command)
+    except ValueError:
+        # Unbalanced quotes: fall back to a coarse check on the raw text, for clear write forms only.
+        coarse = re.search(r"\bgit\b[^\n;|&]*\stag\s+-[adsf]\b"
+                           r"|\bgit\b[^\n;|&]*\smerge(?![-\w])(?!\s+--(abort|continue|quit))"
+                           r"|\bgit\b[^\n;|&]*\s(checkout\s+-[bB]|switch\s+-[cC])\b"
+                           r"|\bgh\s+pr\s+(create|merge)\b", command)
+        if not coarse:
+            return None
+        moves = re.findall(r"(?:^|[;&|(]\s*)cd\s+(\S+)", command[:coarse.start()])
+        moves += re.findall(r"\s-C\s+(\S+)", coarse.group(0))
+        for target in moves:
+            base = os.path.join(base, os.path.expanduser(target.strip("'\"")))
+        return violation_in(base, coarse.group(0).strip())
+    for words in parts:
+        if words[:1] == ["cd"] and len(words) > 1:
+            base = os.path.join(base, os.path.expanduser(words[1]))
+            continue
+        found = violation(words, base, depth)
+        if found:
+            return found
+    return None
+
+
+def git_top_level(path):
+    path = os.path.abspath(os.path.expanduser(path))
+    while True:
+        if os.path.exists(os.path.join(path, ".git")):
+            return path
+        parent = os.path.dirname(path)
+        if parent == path:
+            return None
+        path = parent
+
+
+def flow_of_repo(directory):
+    """The flow tool of the git work tree that holds `directory`, or None."""
+    top = git_top_level(directory)
+    if not top:
+        return None
+    return next((flow for flow in FLOWS if os.path.isdir(os.path.join(top, f".{flow}"))), None)
+
+
+def violation_in(directory, command):
+    flow = flow_of_repo(directory)
+    # The shell fills in $VARIABLES and `commands` later, so the real folder is not visible here.
+    is_folder_known = not re.search(r"[$`]", directory)
+    return Violation(command, flow, is_folder_known) if flow else None
+
+
+def main():
+    try:
+        payload = json.load(sys.stdin)
+    except ValueError:
+        return
+    command = (payload.get("tool_input") or {}).get("command") or ""
+    if not re.search(r"\b(git|gh|az)\b", command):
+        return
+    found = first_violation(command, payload.get("cwd") or os.getcwd())
+    if not found:
+        return
+
+    flow = found.flow
+    bypass = f"{flow.upper()}_BYPASS=1"
+    if bypass in command:
+        decision = "ask"
+        reason = (f"{flow} guard: `{found.command}` is a raw branch-lifecycle command in a {flow} repository. "
+                  "Claude marked it as a bypass that you approved. Allow it only if you did.")
+    elif not found.is_folder_known:
+        decision = "ask"
+        reason = (f"{flow} guard: `{found.command}` runs in a folder that the guard cannot see. "
+                  f"Allow it only if that folder is not a {flow} repository, such as a temporary copy.")
+    else:
+        decision = "deny"
+        reason = (
+            f"{flow} guard: `{found.command}` is blocked. This repository uses {flow} (a .{flow}/ directory "
+            "exists), so branches, merges, tags and pull requests go through it: "
+            f"`{flow} start <feature|fix|chore|docs|refactor|hotfix-fix|release-fix> --name <name>`, "
+            f"`{flow} start release`, `{flow} finish`, `{flow} bump` (release branch only), `{flow} sync`. "
+            f"If {flow} has no command for what you need, STOP and tell the user. Propose the {flow} path, "
+            "do not work around it. Only when the user explicitly approves a bypass for this exact "
+            f"command, run it again prefixed with `{bypass} `: the user then gets a confirmation prompt."
+        )
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": decision,
+        "permissionDecisionReason": reason,
+    }}))
+
+
+if __name__ == "__main__":
+    main()
