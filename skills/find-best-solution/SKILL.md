@@ -1,6 +1,6 @@
 ---
 name: find-best-solution
-description: "Use before you recommend a fix, design, or approach for a problem the user is trying to solve and more than one solution could work: a bug whose cause is known, an architecture or tooling choice, a data or content pipeline that misses its targets, a process or workflow problem, an ops question such as where to keep a secret. Fires on its own, without being asked; also on 'is this really the best fix', 'can we do better', 'keep looping', 'think outside the box'. Not for a request with one obvious way to do it, such as a rename, a typo, or a command the user spelled out."
+description: "Load FIRST, even if the answer seems clear, before you recommend a fix, design, or approach. Use when more than one solution could work, also when the user asks only 'how do I fix this' and when the reply will be short: a bug whose cause is known, an architecture or tooling choice, a data or content pipeline that misses its targets, a process or workflow problem, an ops question such as where to keep a secret. Fires on its own, without being asked; also on 'is this really the best fix', 'can we do better', 'keep looping', 'think outside the box'. Not for a request with one obvious way to do it, such as a rename, a typo, or a command the user spelled out."
 metadata:
   optimized-for: "Claude 5.5 models (Opus 5.5, Sonnet 5.5)"
   optimized-on: "2026-10-30"

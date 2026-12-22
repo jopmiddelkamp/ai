@@ -1,6 +1,6 @@
 ---
 name: check-compliance
-description: "Use when writing or reviewing code that handles personal, financial, health, or otherwise sensitive data, or that takes automated real-world actions such as orders, payments, emails, or calls. Also use for questions about audit readiness, ISO 27001, SOC 2, HIPAA, GDPR, data handling, retention, logging, vendors, or \"is this compliant\"."
+description: "Load FIRST, even for short code, if it touches personal or health data, orders, payments, emails, calls, or other sensitive data or automated real-world actions. Use before writing or reviewing such code, also when the user wants only the code and when compliance is not mentioned: the skill holds rules that the request does not state. Also use for questions about audit readiness, ISO 27001, SOC 2, HIPAA, GDPR, data handling, retention, logging, vendors, or 'is this compliant'."
 metadata:
   optimized-for: "Claude 5.5 models (Opus 5.5, Sonnet 5.5)"
   optimized-on: "2026-10-07"

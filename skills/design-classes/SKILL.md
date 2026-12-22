@@ -1,6 +1,6 @@
 ---
 name: design-classes
-description: "Use when designing, refactoring, or reviewing classes, interfaces, or modules; when a class has many dependencies or a vague name like Manager, Helper, or Utils; when a switch or if-else chain dispatches on type or status; when an implementation throws not-implemented errors; when an interface has many methods; or when code news up services or calls infrastructure directly. Not for routine edits inside one function."
+description: "Load FIRST, even for one short class, when you review, design, or refactor a class, interface, or module: the skill holds the severity order for the findings. Signs: many dependencies or a vague name like Manager, Helper, or Utils; a switch or if-else chain that dispatches on type or status; an implementation that throws not-implemented errors; an interface with many methods; code that news up services or calls infrastructure directly. Not for routine edits inside one function."
 metadata:
   optimized-for: "Claude 5.5 models (Opus 5.5, Sonnet 5.5)"
   optimized-on: "2026-10-07"

@@ -1,6 +1,6 @@
 ---
 name: secure-code
-description: "Use when writing or reviewing code that handles user input, authentication, sessions, authorization, APIs, webhooks, file uploads, data sync, LLM features, secrets, or third-party calls, even when security is not mentioned. Also use for questions about OWASP (Top 10, API Top 10, Mobile Top 10, MASVS, ASVS, LLM Top 10), injection, XSS, CSRF, SSRF, or how to secure an endpoint."
+description: "Load FIRST, even for short code, if it has a route, webhook, LLM tool, input, auth, sessions, an API, uploads, data sync, secrets, or third-party calls. Use before writing or reviewing such code, also when the user wants only the code and when security is not mentioned: the skill holds rules that the request does not state. Also use for questions about OWASP (Top 10, API Top 10, Mobile Top 10, MASVS, ASVS, LLM Top 10), injection, XSS, CSRF, SSRF, or how to secure an endpoint."
 metadata:
   optimized-for: "Claude 5.5 models (Opus 5.5, Sonnet 5.5)"
   optimized-on: "2026-10-07"
