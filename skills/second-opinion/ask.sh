@@ -64,16 +64,29 @@ copy_part() { # source path_in_parts
   cp "$1" "$work/parts/$2"
 }
 
+# Changes only the copies that are scanned, never the text that is sent.
+# - Code such as `token = makeToken()` is not a secret: an unquoted value
+#   of letters that is a call or a property. A real value has quotes or digits.
+# - The words in ASK_ALLOW are blanked, because the user said so.
+hide_known_safe_words() { # directory
+  find "$1" -type f -exec perl -pi -e '
+    BEGIN { @allowed = grep { length } split /\n/, $ENV{ASK_ALLOW} // "" }
+    s/([:=]\s+(?:await\s+|new\s+)?)(?:[A-Za-z_]+(?=\()|[A-Za-z_]+(?:\.[A-Za-z_]+)+(?![\w\/+=.-]))/$1/g;
+    for my $word (@allowed) { s/\Q$word\E//g }
+  ' {} +
+}
+
 scan_parts() {
-  local hits
-  if [ -n "${ASK_ALLOW:-}" ]; then
-    # Blank the allowed words in the copies that are scanned, never in the text that is sent.
-    cp -R "$work/parts" "$work/scan"
-    find "$work/scan" -type f -exec perl -pi -e \
-      'BEGIN { @allowed = grep { length } split /\n/, $ENV{ASK_ALLOW} } for my $word (@allowed) { s/\Q$word\E//g }' {} +
-  else
-    ln -s parts "$work/scan"
-  fi
+  local hits word
+  while IFS= read -r word; do
+    # The scan needs 16 characters or more, so a short word is the name of a secret, such as "token".
+    if [ -n "$word" ] && [ "${#word}" -lt 16 ]; then
+      missing "ASK_ALLOW holds '$word'. Allow the exact value, not its name"
+    fi
+  done <<<"${ASK_ALLOW:-}"
+
+  cp -R "$work/parts" "$work/scan"
+  hide_known_safe_words "$work/scan"
   hits=$(cd "$work/scan" && bash "$secret_scan" "$@" 2>&1) && return
   missing "possible secret, nothing was sent. $(grep 'possible credential$' <<<"$hits" | tr '\n' ' ')"
 }

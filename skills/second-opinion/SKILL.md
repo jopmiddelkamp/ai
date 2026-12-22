@@ -72,7 +72,7 @@ Judge the draft below against the goal. Use APPROVE or REVISE. Give evidence for
 
 The script prints `MISSING <model>: <reason>`. Say which model is missing and why. **Never invent its answer, and never count it as an approval.** Do not retry. Offer the other model, or ask the user to go on without a check. Only the user may run a login.
 
-When the reason is a possible secret, show the user the file and line, not the value. If the user says that a word is not a secret, run the same call again with `ASK_ALLOW='<that exact word>'` before it. Never decide that yourself.
+When the reason is a possible secret, show the user the file and line, not the value. If the user says that a word is not a secret, run the same call again with `ASK_ALLOW='<the exact value>'` before it. That is the value on that line, never its name: allowing `token` would hide every real token. Never decide this yourself.
 
 ## 5. Judge the answer
 

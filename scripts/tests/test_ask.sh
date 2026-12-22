@@ -106,6 +106,32 @@ run good codex src/long.js;  assert_rc 0 "$code" "a word that the user allowed i
 run good codex src/token.js; assert_not_sent "src/token.js:2" "allowing one word does not allow another"
 unset ASK_ALLOW
 
+# This file is scanned too, so the names of the secrets come from variables.
+token_name=token password_name=password key_name=apiKey secret_name=secret
+cat >"$project/src/code.js" <<CODE
+const $token_name = crypto.randomUUID();
+const $password_name = request.body.newPassword;
+const $key_name = await loadApiKeyFromVault();
+const config = { $secret_name: process.env.SESSION_SECRET };
+CODE
+run good codex src/code.js;  assert_rc 0 "$code" "code that makes or reads a token is sent"
+assert_contains "$(cat "$answer.sent.md")" "crypto.randomUUID()" "the sent text is complete"
+
+plain="correct"; plain="${plain}HorseBattery"
+while IFS= read -r line; do
+  printf '%s\n' "$line" >"$project/src/value.txt"
+  run good codex src/value.txt
+  assert_not_sent "src/value.txt:1" "a real value: ${line%%[:=]*}"
+done <<VALUES
+$password_name = "$plain"
+$password_name=$plain;
+db_$password_name: $plain
+$key_name = abc.def.${plain}7
+$secret_name: '$plain.$plain'
+$token_name = $token
+VALUES
+ASK_ALLOW=token run good codex src/a.js; assert_not_sent "not its name" "allowing the name of a secret"
+
 head -c 600000 /dev/zero | tr '\0' ' ' >"$project/src/big.txt"
 run good codex src/big.txt;  assert_not_sent "larger than" "too much text"
 answer=out.json
