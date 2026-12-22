@@ -73,6 +73,15 @@ bash scripts/web-prefs.sh    # copy my claude.ai preferences text
 bash scripts/eval-with-plugins.sh 'prcs-*' humanizer@humanizer -- --runs 3  # evals that need another plugin
 ```
 
+## Outside models and Superpowers
+
+The [Superpowers](https://github.com/obra/superpowers) plugin controls the work: design, plan, build and review. This plugin adds two things to it.
+
+- **An outside check.** Before a design is approved, and before a change to security, money, keys or data migrations, Claude asks which check you want. You pick `ai:plan-consensus` (Codex and Gemini), `ai:second-opinion` (one model) or none.
+- **Your own git flow.** In a repo with a `.gflow/` or `.sflow/` folder, hooks block the Superpowers git steps and raw branch commands. gflow or sflow makes, merges and finishes every branch.
+
+Both skills also work without Superpowers. They call the models through [ask.sh](skills/second-opinion/ask.sh), which sends only the named files and stops on a possible secret.
+
 ## Claude web
 
 claude.ai cannot read files and has no API for preferences. Sync is one paste:
@@ -97,7 +106,7 @@ after every change to either file.
 | [mcp/](mcp/) | 7 MCP servers, no secrets |
 | [integrations/](integrations/) | notes on 8 third-party tools |
 | [settings/](settings/) | reference copies of settings and plugins |
-| [hooks/](hooks/) | the plugin's hooks: a weekly plugin-scout reminder |
+| [hooks/](hooks/) | the plugin's hooks; [hooks/README.md](hooks/README.md) lists them |
 | [scripts/](scripts/) | install, apply, check |
 | [docs/](docs/) | the inventory |
 

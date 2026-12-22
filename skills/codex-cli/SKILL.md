@@ -21,6 +21,8 @@ metadata:
 
 ## Ask a question about code
 
+**Read-only does not limit reading.** Codex can open any file on this computer, `.env` files included, and what it reads goes to OpenAI. Tested on 0.179.0. For a question to an outside model with only the files that you choose, use `skills/second-opinion/ask.sh` from the `ai:second-opinion` skill. It turns off every tool.
+
 ```bash
 codex exec --sandbox read-only --ephemeral -C /abs/path/to/repo \
   -o /tmp/scratch/codex-answer.md - < /tmp/scratch/codex-prompt.md

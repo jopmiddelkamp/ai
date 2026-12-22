@@ -2,8 +2,8 @@
 name: agy-cli
 description: "How to run the Google Antigravity CLI (`agy`) from another agent: one-shot print mode with `agy -p`, plan mode so it does not edit, picking a model and effort, and JSON output. Use whenever you are about to call `agy` from a shell, or when the user says 'ask agy', 'ask Antigravity', 'ask Gemini', 'run agy'. For asking a second model for its view on a decision, use the second-opinion skill, which calls this one."
 metadata:
-  verified-version: "agy 1.6.1"
-  verified-on: "2026-12-21"
+  verified-version: "agy 1.6.2"
+  verified-on: "2026-12-22"
   verified-notes: "--mode plan breaks print mode; --effort and --json-schema tested"
 ---
 
@@ -22,6 +22,8 @@ metadata:
 7. **Run it from the repo folder.** `agy` uses the current directory as its workspace. Add more folders with `--add-dir <dir>`.
 
 ## Ask a question about code
+
+**Read-only does not limit reading.** `agy` can open files outside its folder, `.env` files included, and what it reads goes to Google. Tested on 1.6.1. For a question to an outside model with only the files that you choose, use `skills/second-opinion/ask.sh` from the `ai:second-opinion` skill. It turns off every tool.
 
 ```bash
 cd /abs/path/to/repo && agy --print-timeout 600s --model gemini-4-neon --effort high \
