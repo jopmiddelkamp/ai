@@ -2,8 +2,8 @@
 name: run-antigravity-cli
 description: "How to run the Google Antigravity CLI (`agy`) from another agent: one-shot print mode with `agy -p`, plan mode so it does not edit, picking a model and effort, and JSON output. Use whenever you are about to call `agy` from a shell, or when the user says 'ask agy', 'ask Antigravity', 'ask Gemini', 'run agy'. For asking a second model for its view on a decision, use the get-second-opinion skill, which calls this one."
 metadata:
-  verified-version: "agy 1.6.2"
-  verified-on: "2026-12-22"
+  verified-version: "agy 1.6.3"
+  verified-on: "2026-12-23"
   verified-notes: "--mode plan breaks print mode; --effort and --json-schema tested"
 ---
 
