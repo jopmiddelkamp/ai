@@ -7,7 +7,7 @@ description: Use when writing or replying to a pull request comment, review comm
 
 Two rules for every PR comment.
 
-1. **Write it in the ELI5 output style.** Read `../../output-styles/eli5.md`, relative to this skill's base directory, and apply its rules to the comment. Its first paragraph limits the rules to replies to the user. That limit does not apply here: this skill picks that style for the comment.
+1. **Write it in the plain-and-exact output style.** Read `../../output-styles/plain-and-exact.md`, relative to this skill's base directory, and apply its rules to the comment. Its first paragraph limits the rules to replies to the user. That limit does not apply here: this skill picks that style for the comment.
 2. **Run the humanizer skill on the draft.** Always, before you output or post the comment.
 
 ## Merge decision
@@ -48,7 +48,7 @@ Use these Dutch merge decision lines, word for word, instead of the English ones
 - Suggestion: `Dit is alleen een suggestie. Ben je het er niet mee eens, resolve deze comment dan zelf.`
 - Batched review body: `Comments hier blokkeren de merge, tenzij de comment zegt dat het een suggestie is.`
 
-The ELI5 rules still apply in Dutch: short sentences, one idea per sentence, active voice.
+The plain-and-exact rules still apply in Dutch: short sentences, one idea per sentence, active voice.
 
 ## Output
 

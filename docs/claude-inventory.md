@@ -11,6 +11,7 @@ are not symlinked into `~/.claude/skills`.
 |---|---|---|
 | `find-best-solution` | own | yes, `skills/find-best-solution` |
 | `simplify-last-answer` | own | yes, `skills/simplify-last-answer` |
+| `explain-terms` | own | yes, `skills/explain-terms` |
 | `interview-for-task-brief` | own | yes, `skills/interview-for-task-brief` |
 | `write-review-comment` | own | yes, `skills/write-review-comment` |
 | `research-with-sources` | own | yes, `skills/research-with-sources` |
@@ -45,7 +46,7 @@ Removed on 2026-10-07: `config-capture`.
 
 | Name | File | In repo |
 |---|---|---|
-| `eli5` (named `ELI5-readable` until 2026-10-07) | was `~/.claude/output-styles/ELI5.md` | yes, `output-styles/eli5.md`; the `ai@ai` plugin loads it as `ai:eli5` |
+| `plain-and-exact` (named `ELI5-readable` until 2026-10-07, then `eli5` until 2026-12-24) | was `~/.claude/output-styles/ELI5.md` | yes, `output-styles/plain-and-exact.md`; the `ai@ai` plugin loads it as `ai:plain-and-exact` |
 
 ## Slash commands
 

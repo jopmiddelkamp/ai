@@ -7,7 +7,7 @@
     {
       "name": "ai",
       "source": "./",
-      "description": "Personal skills and the eli5 output style."
+      "description": "Personal skills and the plain-and-exact output style."
     }
   ]
 }

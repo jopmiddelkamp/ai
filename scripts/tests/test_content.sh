@@ -5,7 +5,7 @@ set -uo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 
-for s in simplify-last-answer interview-for-task-brief deepen-prompt write-review-comment reply-to-review-comments \
+for s in simplify-last-answer explain-terms interview-for-task-brief deepen-prompt write-review-comment reply-to-review-comments \
          coach-business research-with-sources write-readable-code \
          check-compliance handle-duplicate-logic keep-code-simple secure-code design-classes; do
   assert_file "$repo/skills/$s/SKILL.md" "skills/$s/SKILL.md exists"
@@ -50,7 +50,7 @@ else
   _pass "README.md gives no skill count"
 fi
 
-assert_file "$repo/output-styles/eli5.md" "output-styles/eli5.md exists"
+assert_file "$repo/output-styles/plain-and-exact.md" "output-styles/plain-and-exact.md exists"
 
 # web-prefs.sh pastes memory/CLAUDE.md as-is, so it must not open with a
 # frontmatter fence.
@@ -60,10 +60,10 @@ else
   _fail "memory/CLAUDE.md exists and has no frontmatter" "missing file, or it opens with ---"
 fi
 
-if grep -qx 'name: eli5' "$repo/output-styles/eli5.md" 2>/dev/null; then
-  _pass "the output style keeps the name eli5"
+if grep -qx 'name: plain-and-exact' "$repo/output-styles/plain-and-exact.md" 2>/dev/null; then
+  _pass "the output style keeps the name plain-and-exact"
 else
-  _fail "the output style keeps the name eli5" "name line not found"
+  _fail "the output style keeps the name plain-and-exact" "name line not found"
 fi
 
 finish

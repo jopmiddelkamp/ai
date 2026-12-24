@@ -306,7 +306,7 @@
       "autoUpdate": true
     }
   },
-  "outputStyle": "ai:eli5",
+  "outputStyle": "ai:plain-and-exact",
   "tui": "fullscreen",
   "skipDangerousModePermissionPrompt": true,
   "skipWorkflowUsageWarning": true,

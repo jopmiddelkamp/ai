@@ -14,7 +14,7 @@ strip_frontmatter() {
 build() {
   cat "$REPO_ROOT/memory/CLAUDE.md"
   printf '\n'
-  strip_frontmatter "$REPO_ROOT/output-styles/eli5.md"
+  strip_frontmatter "$REPO_ROOT/output-styles/plain-and-exact.md"
 }
 
 # Piped or redirected output gets the raw text, so tests and files work.

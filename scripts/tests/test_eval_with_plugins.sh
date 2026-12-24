@@ -29,7 +29,7 @@ assert_contains "$prompt" 'plugins: ["ai-plugin", "fake-plugin"]' "the case load
 want=$(( $(sed -n 's/^max_turns: //p' "$repo/evals/prcs-suggestion/prompt.md") + 2 ))
 assert_contains "$prompt" "max_turns: $want" "max_turns rises by 2 per named plugin"
 assert_file "$case_dir/ai-plugin/skills/write-review-comment/SKILL.md" "the ai plugin holds the skills"
-assert_file "$case_dir/ai-plugin/output-styles/eli5.md" "the ai plugin holds the output style"
+assert_file "$case_dir/ai-plugin/output-styles/plain-and-exact.md" "the ai plugin holds the output style"
 assert_file "$case_dir/ai-plugin/scripts/check-secrets.sh" "the ai plugin holds the secret scan"
 assert_file "$case_dir/ai-plugin/hooks/hooks.json" "the ai plugin holds the hooks"
 assert_file "$case_dir/fake-plugin/.claude-plugin/plugin.json" "the named plugin is copied"

@@ -91,7 +91,7 @@ bash scripts/web-prefs.sh
 ```
 
 It joins [memory/CLAUDE.md](memory/CLAUDE.md) and the body of
-[output-styles/eli5.md](output-styles/eli5.md), and copies the text to the
+[output-styles/plain-and-exact.md](output-styles/plain-and-exact.md), and copies the text to the
 clipboard. Paste it into claude.ai → Settings → Profile → Preferences. Repeat
 after every change to either file.
 
@@ -101,7 +101,7 @@ after every change to either file.
 |---|---|
 | [.claude-plugin/](.claude-plugin/) | the plugin and marketplace manifests; the plugin is named `ai` |
 | [skills/](skills/) | my own skills, delivered by the plugin; [docs/claude-inventory.md](docs/claude-inventory.md) lists them |
-| [output-styles/](output-styles/) | the eli5 style, delivered by the plugin as `ai:eli5` |
+| [output-styles/](output-styles/) | the plain-and-exact style, delivered by the plugin as `ai:plain-and-exact` |
 | [memory/](memory/) | the always-on rules, linked to `~/.claude/CLAUDE.md` |
 | [mcp/](mcp/) | 7 MCP servers, no secrets |
 | [integrations/](integrations/) | notes on 8 third-party tools |
