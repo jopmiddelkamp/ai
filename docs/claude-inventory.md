@@ -51,7 +51,7 @@ Removed on 2026-10-07: `config-capture`.
 ## Slash commands
 
 None. `commands/bro.md` was removed on 2026-10-07. The
-`simplify-last-answer` skill replaces it and triggers on "bro" and "bro what".
+`simplify-last-answer` skill replaces it.
 
 ## MCP servers
 
