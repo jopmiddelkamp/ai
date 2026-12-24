@@ -3,7 +3,7 @@ name: simplify-last-answer
 description: "Re-explains the last answer in plainer words. Use when the user signals that the last answer did not land: '/simplify-last-answer', 'huh', 'I don't get it', 'say that simpler', 'ELI5', 'explain like I'm five', 'in plain words', 'my brain is fried'. Not for a new question."
 metadata:
   optimized-for: "Claude Opus 5.6"
-  optimized-on: "2026-12-22"
+  optimized-on: "2026-12-24"
 ---
 
 The last answer did not land: it was too dense and had too much jargon. Explain it again for a reader with a tired brain after a long workday. Keep it simple and as short as possible, but stay clear and technically precise.
