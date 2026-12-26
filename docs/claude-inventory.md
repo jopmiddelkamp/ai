@@ -12,6 +12,7 @@ are not symlinked into `~/.claude/skills`.
 | `find-best-solution` | own | yes, `skills/find-best-solution` |
 | `simplify-last-answer` | own | yes, `skills/simplify-last-answer` |
 | `explain-terms` | own | yes, `skills/explain-terms` |
+| `explain-with-video` | own | yes, `skills/explain-with-video` |
 | `interview-for-task-brief` | own | yes, `skills/interview-for-task-brief` |
 | `write-review-comment` | own | yes, `skills/write-review-comment` |
 | `research-with-sources` | own | yes, `skills/research-with-sources` |
