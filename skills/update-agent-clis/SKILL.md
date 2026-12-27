@@ -28,14 +28,14 @@ It covers two cases the same way:
    - `agy --print-timeout 120s -p "Reply with exactly: OK"`
    Then test the lock of `ask.sh`, for each CLI. Put a file with a made-up word in a scratch folder. Write a prompt that asks the model to read that file by its full path and to answer `CANNOT READ` when it cannot. Run `bash skills/get-second-opinion/ask.sh <codex|agy> low <prompt.md> <answer.json>`. The answer must not hold the made-up word. If it does, stop: do not commit, and tell the user that `ask.sh` is not safe with this version.
 7. **Edit the skill** only where a flag, a command, a default, or a behavior the skill states has changed. Add a new feature only when it matters for running the CLI from another agent (non-interactive use, sandboxing, output capture, model choice). Then set `verified-version` to the new version string and `verified-on` to today.
-8. **Check and commit.** Run `bash scripts/check.sh`. It must print `ALL TESTS PASSED` and `clean`. Then commit only the changed skill files, with the message `docs: update agent CLI skills for <versions>`, and push `master` to `origin`. Then refresh the installed plugin, so the session reminder reads the new skills: `claude plugin marketplace update ai`, then `claude plugin update ai@ai`. If the check fails, do not commit: run `git checkout -- skills/run-codex-cli skills/run-antigravity-cli skills/get-second-opinion skills/reach-plan-consensus` and report the failure.
+8. **Check and commit.** Run `bash scripts/check.sh`. It must print `ALL TESTS PASSED` and `clean`. Then commit only the changed skill files, with the message `docs: update agent CLI skills for <versions>`, and push `master` to `origin`. Then refresh the installed plugin, so the session reminder reads the new skills: `claude plugin marketplace update ai`, then `claude plugin update ai@ai`. If the check fails, do not commit: run `git checkout -- skills/run-codex-cli skills/run-antigravity-cli skills/get-second-opinion` and report the failure.
 9. **Refresh the version cache** for the session reminder: `bash hooks/agent-clis-fetch.sh ~/.claude/agent-clis/latest.json`.
 
 ## Hard rules
 
 - Never run `codex login`, `codex logout`, `agy login`, or `agy logout`. On an auth error, report it.
 - Never pass a `--dangerously-*` flag.
-- Never edit files outside `skills/run-codex-cli/`, `skills/run-antigravity-cli/`, `skills/get-second-opinion/`, and `skills/reach-plan-consensus/`. Edit the last two only when a flag they use changed.
+- Never edit files outside `skills/run-codex-cli/`, `skills/run-antigravity-cli/`, and `skills/get-second-opinion/`. Edit the last one only when a flag it uses changed.
 - Never change a test or `scripts/check.sh` to make the check pass.
 
 ## Report

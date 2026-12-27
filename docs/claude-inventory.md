@@ -32,7 +32,6 @@ are not symlinked into `~/.claude/skills`.
 | `design-classes` | own | yes, `skills/design-classes` |
 | `write-readable-code` | own | yes, `skills/write-readable-code` |
 | `get-second-opinion` | own | yes, `skills/get-second-opinion` |
-| `reach-plan-consensus` | own | yes, `skills/reach-plan-consensus` |
 | `run-codex-cli` | own | yes, `skills/run-codex-cli` |
 | `run-antigravity-cli` | own | yes, `skills/run-antigravity-cli` |
 | `update-agent-clis` | own | yes, `skills/update-agent-clis` |
@@ -42,6 +41,9 @@ other repos any more; other people's skills are plugins) and
 `skill-sync-reminder` (the skills now ship as the `ai@ai` plugin).
 
 Removed on 2026-10-07: `config-capture`.
+
+Removed on 2026-12-27: `reach-plan-consensus` (`get-second-opinion` is now the
+only outside check).
 
 ## Output styles
 
