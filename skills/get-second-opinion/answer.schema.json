@@ -14,7 +14,7 @@
     },
     "blocking_issues": {
       "type": "array",
-      "description": "Only problems that make the result wrong, unsafe or impossible to build.",
+      "description": "Only problems with real harm in the normal use that the prompt states. A rare problem counts only when the harm is serious: lost data, lost money, a leaked secret or open access.",
       "items": {
         "type": "object",
         "additionalProperties": false,

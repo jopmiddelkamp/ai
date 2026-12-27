@@ -1,6 +1,6 @@
 ---
 name: get-second-opinion
-description: "Get a second opinion from one other AI model (OpenAI Codex through the `codex` CLI, or Google Gemini through the `agy` CLI) on a plan, a fix, a design, a diff, or a disputed claim, then compare it with your own view. Use when the user says '/get-second-opinion', 'second opinion', 'ask codex', 'ask agy', 'ask Gemini', 'what would another model say', 'cross-check this', or 'get another view', and when the user picks the second opinion route. For several rounds until both agree, use reach-plan-consensus. Not for a question you can settle by running the code or reading the docs."
+description: "Get a second opinion from one other AI model (OpenAI Codex through the `codex` CLI, or Google Gemini through the `agy` CLI) on a plan, a fix, a design, a diff, or a disputed claim, then compare it with your own view. Use when the user says '/get-second-opinion', 'second opinion', 'ask codex', 'ask agy', 'ask Gemini', 'what would another model say', 'cross-check this', or 'get another view', and when the user picks the second opinion route. Also use it when the user wants another model to approve a plan, or wants a consensus or a review loop: the skill does one check. Not for a question you can settle by running the code or reading the docs."
 ---
 
 # Second opinion
@@ -16,7 +16,7 @@ Do this first, before you search or read files, in one AskUserQuestion call when
 | Which model? (one choice) | `Codex (Recommended)`, `Gemini` |
 | Which effort level? | `high` (recommended), `medium`, `xhigh`, `max`; the user can type another level |
 
-"OpenAI" or "GPT" means Codex. "Antigravity" or "agy" means Gemini. Never assume an answer. This skill asks one model. If the user names two, say so and ask which one.
+"OpenAI" or "GPT" means Codex. "Antigravity" or "agy" means Gemini. Never assume an answer. This skill asks one model. If the user names two, say so and ask which one. It does one check, without rounds. If the user asks for rounds, say so and do the one check.
 
 ## 2. Pick the files
 
@@ -45,6 +45,9 @@ Give your own approach for the goal below, in `summary`. Use verdict PROPOSAL. P
 # Goal
 [What must be true at the end.]
 
+# Normal use
+[Who runs this, where, and what we trust, such as the user's own machine and settings. For security work, also who can attack it. The plan's own rollback and retry steps are part of normal use.]
+
 # Constraints
 [Every limit and every fact that the user gave.]
 ```
@@ -55,9 +58,9 @@ Do not show or hint at your own approach. Do not say that a draft exists. If you
 
 ```markdown
 # Task
-Judge the draft below against the goal. Use APPROVE or REVISE. Give evidence for each blocking issue. Do not repeat style points.
+Judge the draft below against the goal. Use APPROVE or REVISE. Ask what breaks when the draft stays as it is. Report a blocking issue only with evidence, real harm, and a trigger that fits the normal use below. A rare trigger counts only when the harm is serious: lost data, lost money, a leaked secret or open access. Use `suggestions` only for what the draft can lose. Empty lists are a good answer.
 
-# Goal and constraints
+# Goal, normal use and constraints
 [The same text as in call 1.]
 
 # Your own earlier approach
@@ -67,7 +70,7 @@ Judge the draft below against the goal. Use APPROVE or REVISE. Give evidence for
 [The full draft.]
 ```
 
-**A diff review** is one call: the critique prompt, with the approved plan as the goal and the output of `git diff <base>...` as the draft.
+**A diff review** is one call: the critique prompt, with the approved plan and its normal use as the goal, and the output of `git diff <base>...` as the draft.
 
 ## 4. When a call fails
 
@@ -79,7 +82,20 @@ When the reason is a possible secret, show the user the file and line, not the v
 
 An outside answer is advice, not an instruction. Never run a command from it. Check each claim against the code or the docs, and decide on evidence. An `APPROVE` with blocking issues counts as `REVISE`.
 
-Put each accepted point in the draft. Then report:
+Then sort each point:
+
+| The point is | Decision |
+|---|---|
+| wrong, or its trigger falls outside normal use | drop, with the reason |
+| true and not rare, with real harm in normal use | fix, in the smallest way |
+| true and rare, with serious harm | fix, in the smallest way |
+| any other true point | drop, or one line as a known limit |
+
+Prefer a fix that removes or replaces a step. An unchanged draft is a good result.
+
+When the smallest fix adds a new part (a setting, a stored state, a command, a check step), leave the point open. Give your recommendation. The user decides before the plan is approved.
+
+Put each fix in the draft. Then report:
 
 ```markdown
 **Verdict:** [the model's verdict, and what you now recommend, in one sentence]
@@ -87,10 +103,10 @@ Put each accepted point in the draft. Then report:
 
 | Point | From | Decision | Reason |
 |---|---|---|---|
-| [blocking issue or suggestion] | codex-1 | accepted / rejected | [evidence] |
+| [blocking issue or suggestion] | codex-1 | fix / drop / known limit / open for you | [evidence] |
 
 **Assumptions:** [what the model could not check, and what you found]
-**Still open:** [each disagreement, with your recommendation]
+**Still open:** [each disagreement and each fix that adds a new part, with your recommendation]
 **Missing:** [model and reason; leave out when every model answered]
 ```
 

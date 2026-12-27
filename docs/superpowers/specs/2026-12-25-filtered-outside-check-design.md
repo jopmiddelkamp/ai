@@ -1,6 +1,6 @@
 # Design: one filtered outside check
 
-**Status:** draft, waits for approval
+**Status:** approved
 **Outside check:** consensus (Codex, effort xhigh, 2 rounds). Last verdict: REVISE, with one point. That fix is in this text, but Codex has not checked it.
 
 ## Why
