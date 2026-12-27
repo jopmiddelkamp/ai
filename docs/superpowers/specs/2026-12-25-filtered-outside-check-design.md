@@ -13,7 +13,7 @@ The present checks make plans too complicated. In 7 real consensus runs, every p
 
 ## Design
 1. **One skill.** `get-second-opinion` becomes the only outside check. Delete `reach-plan-consensus`.
-2. **State normal use first.** Both prompts get a section `# Normal use`: who runs this, where, and what we trust (for example the user's own machine and settings). For security work, also who can attack it. The plan's own rollback and retry steps are part of normal use.
+2. **State normal use first.** Both prompts get a section `# Normal use`: who runs this, where, and what we trust (for example the user's own machine and settings). For security work, also who can attack it. A solution's own rollback and retry steps are part of normal use. This text names no plan, because the blind prompt must not say that a draft exists.
 3. **New critique task.**
 
    > Ask what breaks when the draft stays as it is. Report a blocking issue only with evidence, real harm, and a trigger that fits the normal use above. A rare trigger counts only when the harm is serious: lost data, lost money, a leaked secret or open access. Use `suggestions` only for what the draft can lose. Empty lists are a good answer.
@@ -21,7 +21,7 @@ The present checks make plans too complicated. In 7 real consensus runs, every p
 
    | The point is | Decision |
    |---|---|
-   | wrong, or its trigger falls outside normal use | drop, with the reason |
+   | wrong, or the stated normal use rules its trigger out | drop, with the reason |
    | true and not rare, with real harm in normal use | fix, in the smallest way |
    | true and rare, with serious harm | fix, in the smallest way |
    | any other true point | drop, or one line as a known limit |

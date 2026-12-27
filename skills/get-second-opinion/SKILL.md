@@ -46,7 +46,7 @@ Give your own approach for the goal below, in `summary`. Use verdict PROPOSAL. P
 [What must be true at the end.]
 
 # Normal use
-[Who runs this, where, and what we trust, such as the user's own machine and settings. For security work, also who can attack it. The plan's own rollback and retry steps are part of normal use.]
+[Who runs this, where, and what we trust, such as the user's own machine and settings. For security work, also who can attack it. A solution's own rollback and retry steps are part of normal use.]
 
 # Constraints
 [Every limit and every fact that the user gave.]
@@ -86,7 +86,7 @@ Then sort each point:
 
 | The point is | Decision |
 |---|---|
-| wrong, or its trigger falls outside normal use | drop, with the reason |
+| wrong, or the stated normal use rules its trigger out | drop, with the reason |
 | true and not rare, with real harm in normal use | fix, in the smallest way |
 | true and rare, with serious harm | fix, in the smallest way |
 | any other true point | drop, or one line as a known limit |
@@ -95,7 +95,7 @@ Prefer a fix that removes or replaces a step. An unchanged draft is a good resul
 
 When the smallest fix adds a new part (a setting, a stored state, a command, a check step), leave the point open. Give your recommendation. The user decides before the plan is approved.
 
-Put each fix in the draft. Then report:
+Put each fix in the draft. Ask first when you did not write that document in this session. The model's `APPROVE` never replaces the user's approval. Then report:
 
 ```markdown
 **Verdict:** [the model's verdict, and what you now recommend, in one sentence]
