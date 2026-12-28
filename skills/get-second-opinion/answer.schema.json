@@ -20,7 +20,7 @@
         "additionalProperties": false,
         "required": ["id", "problem", "evidence", "change"],
         "properties": {
-          "id": { "type": "string", "description": "Short: your name and a number, such as codex-1 or agy-2." },
+          "id": { "type": "string", "description": "Short: your name and a number, such as codex-1, agy-2 or claude-1." },
           "problem": { "type": "string" },
           "evidence": { "type": "string", "description": "The file and line, or the fact in the prompt, that shows the problem." },
           "change": { "type": "string" }

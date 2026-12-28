@@ -30,7 +30,18 @@ printf '%s\n' "$*" >"$FAKE_LOG"
 [ "$FAKE_MODE" = status ] && { echo '{"status":"ERROR","response":""}'; exit 0; }
 jq -n --arg answer "$FAKE_ANSWER" '{status: "SUCCESS", response: $answer}'
 FAKE
-chmod +x "$clis/codex" "$clis/agy"
+# Claude prints its errors as JSON on standard output.
+cat >"$clis/claude" <<'FAKE'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >"$FAKE_LOG"; ls -A >"$FAKE_LOG.ls"; cat >"$FAKE_LOG.prompt"
+fail() { jq -n --arg reason "$1" '{is_error: true, result: $reason}'; exit 1; }
+case "$FAKE_MODE" in
+  login) fail "Not logged in · Please run /login" ;;
+  model) fail "There's an issue with the selected model" ;;
+esac
+jq -n --arg answer "$FAKE_ANSWER" '{is_error: false, result: $answer, structured_output: ($answer | fromjson? // null)}'
+FAKE
+chmod +x "$clis/codex" "$clis/agy" "$clis/claude"
 
 printf '# Task\nJudge this.\n' >"$sandbox/prompt.md"
 printf 'const answer = 42;\n' >"$project/src/a.js"
@@ -42,7 +53,7 @@ run() { # mode cli [file ...]
   rm -f "$answer"* "$sandbox/call"*
   output=$(cd "$project" && FAKE_MODE=$mode FAKE_ANSWER=${fake_answer:-$good} FAKE_LOG="$sandbox/call" \
     ASK_TIMEOUT_SECONDS=${seconds:-15} PATH="${path:-$clis:$tools:/usr/bin:/bin}" \
-    bash "$ask" "$cli" high "$sandbox/prompt.md" "$answer" "$@" 2>&1)
+    bash "$ask" "$cli" "${effort:-high}" "$sandbox/prompt.md" "$answer" "$@" 2>&1)
   code=$?
 }
 assert_missing() { # reason message
@@ -57,7 +68,7 @@ assert_not_sent() { # reason message
   assert_no_file "$answer.sent.md" "$2: keeps no text"
 }
 
-for cli in codex agy; do
+for cli in codex agy claude; do
   run good "$cli" src/a.js
   assert_rc 0 "$code" "$cli: a good answer exits 0"
   assert_eq "APPROVE" "$(jq -r .verdict "$answer")" "$cli: the answer file holds the verdict"
@@ -76,13 +87,24 @@ call=$(cat "$sandbox/call")
 assert_contains "$call" "--model gemini-4-neon" "agy: always uses a Gemini model"
 assert_contains "$call" "read_file(*)" "agy: denies reading files"
 assert_contains "$call" "command(*)" "agy: denies commands"
+run good claude src/a.js
+call=$(cat "$sandbox/call")
+for flag in "--model opus" "--effort high" "--tools  --" "--safe-mode" "--strict-mcp-config" "--no-session-persistence"; do
+  assert_contains "$call" "$flag" "claude: passes $flag"
+done
+assert_eq "" "$(cat "$sandbox/call.ls")" "claude: runs in an empty folder"
+assert_contains "$(cat "$sandbox/call.prompt")" "- src/a.js" "claude: gets the prompt on standard input"
 
 path="$tools:/usr/bin:/bin" run good codex;  assert_missing "not installed" "no CLI"
 run login codex;             assert_missing "codex login" "no login"
+run login claude;            assert_missing "claude auth login" "claude: no login"
+run model claude;            assert_missing "issue with the selected model" "claude: an error on standard output"
+effort=silly run good claude; assert_not_sent "does not know the effort level" "claude: an unknown effort level"
 seconds=1 run slow codex;    assert_missing "no answer in 1 seconds" "timeout"
 run empty codex;             assert_missing "empty answer" "empty answer"
 fake_answer="not json" run good codex; assert_missing "wrong format" "bad JSON"
 fake_answer="not json" run good agy;   assert_missing "wrong format" "agy: bad JSON"
+fake_answer="not json" run good claude; assert_missing "empty answer" "claude: no answer in the required shape"
 fake_answer='{"verdict":"APPROVE"}' run good codex; assert_missing "wrong format" "missing fields"
 run status agy;              assert_missing "agy reported an error" "agy: error status"
 

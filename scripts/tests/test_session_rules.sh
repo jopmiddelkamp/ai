@@ -28,6 +28,7 @@ assert_contains "$(run "$sandbox")" "ai:get-second-opinion" "a folder without gi
 assert_eq "true" "$([ "$(run "$sandbox/gflow" | wc -w)" -lt 380 ] && echo true)" "the rule stays under 380 words"
 
 assert_contains "$(run "$sandbox/plain")" "The check uses one model" "the check uses one model"
+assert_contains "$(run "$sandbox/plain")" "Claude in a fresh session" "the rule names Claude as a choice"
 assert_eq "" "$(run "$sandbox/plain" | grep -i consensus)" "the rule names no consensus route"
 
 assert_file "$repo/skills/get-second-opinion/SKILL.md" "the skill in the rule exists"
