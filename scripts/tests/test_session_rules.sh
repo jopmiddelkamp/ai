@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The session rule names the outside check, and the flow tool only where it is used.
+# The session rules hold the always-on rules and the outside check, and the
+# work-branch rule only where a flow tool is used.
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
@@ -14,7 +15,7 @@ run() { CLAUDE_PROJECT_DIR="$1" bash "$repo/hooks/session-rules.sh"; }
 
 for place in gflow sflow plain; do
   out=$(run "$sandbox/$place")
-  for text in "ai:get-second-opinion" "No outside check" "bug fixes included" "**Outside check:**"; do
+  for text in "Treat all claims as potentially wrong" "Before you finish a branch" "/code-review medium" "ai:get-second-opinion" "No outside check" "bug fixes included" "**Outside check:**"; do
     assert_contains "$out" "$text" "$place: the rule names $text"
   done
 done
@@ -23,9 +24,9 @@ for flow in gflow sflow; do
   assert_contains "$out" "$flow start" "$flow: the rule names $flow start"
   assert_contains "$out" "--no-worktree" "$flow: the rule covers a session in a worktree"
 done
-assert_eq "" "$(run "$sandbox/plain" | grep -E 'gflow|sflow')" "a normal repo gets no branch rule"
+assert_eq "" "$(run "$sandbox/plain" | grep -E '# Work branch|flow start')" "a normal repo gets no branch rule"
 assert_contains "$(run "$sandbox")" "ai:get-second-opinion" "a folder without git gets the rule"
-assert_eq "true" "$([ "$(run "$sandbox/gflow" | wc -w)" -lt 380 ] && echo true)" "the rule stays under 380 words"
+assert_eq "true" "$([ "$(run "$sandbox/gflow" | wc -w)" -lt 580 ] && echo true)" "the rules stay under 580 words"
 
 assert_contains "$(run "$sandbox/plain")" "The check uses one model" "the check uses one model"
 assert_contains "$(run "$sandbox/plain")" "Claude in a fresh session" "the rule names Claude as a choice"

@@ -20,16 +20,8 @@ note() { printf '  %s\n' "$1"; DRIFT=$((DRIFT + 1)); }
 printf 'repo:    %s\n' "$REPO_ROOT"
 printf 'machine: %s\n\n' "$CLAUDE_DIR"
 
-# 1. The global memory must be a link back to this repo.
-printf 'memory\n'
-if [ ! -e "$CLAUDE_DIR/CLAUDE.md" ]; then
-  note "missing: CLAUDE.md"
-elif [ "$(readlink "$CLAUDE_DIR/CLAUDE.md")" != "$REPO_ROOT/memory/CLAUDE.md" ]; then
-  note "not linked to the repo: CLAUDE.md; run scripts/install.sh --force"
-fi
-
-# 2. MCP servers.
-printf '\nMCP servers\n'
+# 1. MCP servers.
+printf 'MCP servers\n'
 if command -v jq >/dev/null 2>&1 && [ -f "$TEMPLATE" ] && [ -f "$CLAUDE_JSON" ]; then
   repo_keys=$(jq -r 'keys[]' "$TEMPLATE" | sort)
   live_keys=$(jq -r '.mcpServers // {} | keys[]' "$CLAUDE_JSON" | sort)
@@ -67,7 +59,7 @@ else
   note "cannot compare MCP servers: jq, the template, or $CLAUDE_JSON is missing"
 fi
 
-# 3. The plugin that delivers skills/ and output-styles/.
+# 2. The plugin that delivers skills/, output-styles/ and hooks/.
 printf '\nplugin\n'
 INSTALLED="$CLAUDE_DIR/plugins/installed_plugins.json"
 if command -v jq >/dev/null 2>&1 && [ -f "$INSTALLED" ]; then
@@ -78,7 +70,7 @@ else
   note "no plugin registry at $INSTALLED; run: claude plugin marketplace add jopmiddelkamp/ai && claude plugin install ai@ai"
 fi
 
-# 4. The settings that shape every session, against the reference copy. Only
+# 3. The settings that shape every session, against the reference copy. Only
 # keys that never hold a secret, so this stays safe to print.
 printf '\nsettings\n'
 LIVE_SETTINGS="$CLAUDE_DIR/settings.json"

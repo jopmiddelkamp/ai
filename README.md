@@ -12,30 +12,20 @@ cd ~/Projects/prive/ai
 # 1. Turn on the secret guard.
 git config core.hooksPath .githooks
 
-# 2. See what installing would do. On a machine that already has a real
-#    ~/.claude/CLAUDE.md, this prints "blocked" and exits 1. That is expected.
-bash scripts/install.sh --dry-run
-
-# 3. Install. Add --force when step 2 reported "blocked": it moves the
-#    original into ~/.claude/.backup-<timestamp>/ before replacing it.
-bash scripts/install.sh --force
-
-# 4. Install the skills and the output style. This repo is a Claude Code
-#    plugin; the plugin delivers skills/ and output-styles/. install.sh does
-#    not link them.
+# 2. Install the plugin. It delivers skills/, output-styles/ and hooks/.
 claude plugin marketplace add jopmiddelkamp/ai
 claude plugin install ai@ai
 
-# 5. Create the secrets file. Git never sees it.
+# 3. Create the secrets file. Git never sees it.
 touch ~/.claude/mcp.env
 chmod 600 ~/.claude/mcp.env
 
-# 6. Fill it in, then check and apply.
+# 4. Fill it in, then check and apply.
 bash scripts/apply-mcp.sh --dry-run
 bash scripts/apply-mcp.sh
 ```
 
-**Step 6 needs you to edit `~/.claude/mcp.env` by hand first.** The table in
+**Step 4 needs you to edit `~/.claude/mcp.env` by hand first.** The table in
 [mcp/README.md](mcp/README.md) says where each of the six values comes from.
 `--dry-run` prints `MISSING` for anything you have not filled in yet.
 
@@ -59,12 +49,12 @@ claude plugin marketplace update ai && claude plugin update ai@ai
 ```
 
 The marketplace has `autoUpdate` on, so a restart alone usually picks the
-change up too. The memory file is a symlink, so it changes live.
+change up too. The always-on rules in
+[hooks/session-rules.sh](hooks/session-rules.sh) go live the same way.
 
 ## Commands
 
 ```bash
-bash scripts/install.sh      # link memory into ~/.claude
 bash scripts/apply-mcp.sh    # write the MCP servers into ~/.claude.json
 bash scripts/check-drift.sh  # what differs between repo and machine
 bash scripts/check-secrets.sh  # is anything leaking
@@ -102,12 +92,11 @@ Repeat this after every change to the output style.
 | [.claude-plugin/](.claude-plugin/) | the plugin and marketplace manifests; the plugin is named `ai` |
 | [skills/](skills/) | my own skills, delivered by the plugin; [docs/claude-inventory.md](docs/claude-inventory.md) lists them |
 | [output-styles/](output-styles/) | the plain-and-exact style, delivered by the plugin as `ai:plain-and-exact` |
-| [memory/](memory/) | the always-on rules, linked to `~/.claude/CLAUDE.md` |
 | [mcp/](mcp/) | 7 MCP servers, no secrets |
 | [integrations/](integrations/) | notes on 8 third-party tools |
 | [settings/](settings/) | reference copies of settings and plugins |
-| [hooks/](hooks/) | the plugin's hooks; [hooks/README.md](hooks/README.md) lists them |
-| [scripts/](scripts/) | install, apply, check |
+| [hooks/](hooks/) | the plugin's hooks, with the always-on rules in `session-rules.sh`; [hooks/README.md](hooks/README.md) lists them |
+| [scripts/](scripts/) | apply, check, copy |
 | [docs/](docs/) | the inventory |
 
 ## Rules
