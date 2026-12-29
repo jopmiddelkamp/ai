@@ -69,7 +69,7 @@ bash scripts/apply-mcp.sh    # write the MCP servers into ~/.claude.json
 bash scripts/check-drift.sh  # what differs between repo and machine
 bash scripts/check-secrets.sh  # is anything leaking
 bash scripts/tests/run.sh    # run every test
-bash scripts/web-prefs.sh    # copy my claude.ai preferences text
+bash scripts/web-prefs.sh    # copy the output style for claude.ai
 bash scripts/eval-with-plugins.sh 'prcs-*' humanizer@humanizer -- --runs 3  # evals that need another plugin
 ```
 
@@ -84,16 +84,16 @@ The skill also works without Superpowers. It calls the model through [ask.sh](sk
 
 ## Claude web
 
-claude.ai cannot read files and has no API for preferences. Sync is one paste:
+claude.ai on the web cannot load this plugin. If you use it, copy the output
+style into the instructions in the claude.ai settings:
 
-```bash
-bash scripts/web-prefs.sh
-```
+1. Run `bash scripts/web-prefs.sh`. It copies the body of
+   [output-styles/plain-and-exact.md](output-styles/plain-and-exact.md) to the
+   clipboard.
+2. Open the settings on claude.ai and paste the text into the instructions
+   field. Replace the old text.
 
-It joins [memory/CLAUDE.md](memory/CLAUDE.md) and the body of
-[output-styles/plain-and-exact.md](output-styles/plain-and-exact.md), and copies the text to the
-clipboard. Paste it into claude.ai → Settings → Profile → Preferences. Repeat
-after every change to either file.
+Repeat this after every change to the output style.
 
 ## What is here
 
