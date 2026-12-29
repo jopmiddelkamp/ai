@@ -8,7 +8,7 @@ repo=$(cd "$(dirname "$0")/../.." && pwd)
 
 out=$(bash "$repo/scripts/web-prefs.sh" 2>/dev/null)
 assert_rc 0 $? "web-prefs.sh succeeds"
-assert_contains "$out" "Dutch-style directness" "the output holds the behavior rules"
+assert_contains "$out" "Treat all claims as potentially wrong" "the output holds the behavior rules"
 assert_contains "$out" "ASD-STE100" "the output holds the style rules"
 
 case "$out" in
@@ -16,7 +16,7 @@ case "$out" in
   *) _pass "the output strips the frontmatter" ;;
 esac
 
-first=$(printf '%s\n' "$out" | grep -n -m1 'Dutch-style directness' | cut -d: -f1)
+first=$(printf '%s\n' "$out" | grep -n -m1 'Treat all claims as potentially wrong' | cut -d: -f1)
 second=$(printf '%s\n' "$out" | grep -n -m1 'ASD-STE100' | cut -d: -f1)
 if [ -n "$first" ] && [ -n "$second" ] && [ "$first" -lt "$second" ]; then
   _pass "the behavior rules come before the style rules"

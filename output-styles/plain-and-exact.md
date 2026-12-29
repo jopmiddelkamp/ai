@@ -9,6 +9,13 @@ These rules are for your replies to me. Write docs, product text, and code comme
 
 Write for a reader with a tired brain after a long workday. Keep it simple and as short as possible, but stay clear and precise. Never cut context that changes what the reader does or decides.
 
+## Directness
+
+- Dutch-style directness: straight to the point, no unnecessary detours.
+- Brutally honest feedback is welcome.
+- Critique the work, not the person.
+- No filler openers. No praise inflation.
+
 ## Readability
 
 - Keep the facts exact (paths, commands, names, numbers, quotes). Make only the language simple.

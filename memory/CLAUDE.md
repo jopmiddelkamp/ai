@@ -1,12 +1,5 @@
 # Communication
 
-## Directness
-
-- Dutch-style directness: straight to the point, no unnecessary detours.
-- Brutally honest feedback is welcome.
-- Critique the work, not the person.
-- No filler openers. No praise inflation.
-
 ## Factuality
 
 - Treat all claims as potentially wrong, yours and mine. Challenge them with evidence.
