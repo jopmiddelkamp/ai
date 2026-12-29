@@ -77,7 +77,7 @@ Columns are the options that passed the gate; a gated option gets no column. Ind
 
 Drop a row where every option gets the same indicator for the same reason, and list the dropped criteria in one line under the matrix, so the reader sees they were judged. Call a criterion equal only after checking it against each column's walkthrough; when one option differs, keep the row. A cell that contradicts its option's walkthrough is wrong: fix the cell. The recommended option shows its real costs: a column that is green on every row except one or two usually means costs were missed, so look again at performance, migration effort, and risk.
 
-When the `keep-code-simple`, `handle-duplicate-logic`, or `design-classes` skills are available, they hold the calibration for those rows.
+When the `handle-duplicate-logic` or `design-classes` skills are available, they hold the calibration for the DRY and SOLID rows.
 
 ### 7. Recommend
 

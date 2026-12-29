@@ -130,7 +130,7 @@ class CompositeValidator<T> {
   }
 }
 // Note: three fixed rules in one method can be the simpler choice. Apply this
-// pattern when rules change often or vary per context (see keep-code-simple).
+// pattern when rules change often or vary per context.
 
 // --- Example 3: Data source strategy ---
 

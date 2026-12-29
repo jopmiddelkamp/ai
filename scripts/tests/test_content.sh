@@ -7,7 +7,7 @@ repo=$(cd "$(dirname "$0")/../.." && pwd)
 
 for s in simplify-last-answer explain-terms interview-for-task-brief deepen-prompt write-review-comment reply-to-review-comments \
          coach-business research-with-sources write-readable-code \
-         check-compliance handle-duplicate-logic keep-code-simple secure-code design-classes; do
+         check-compliance handle-duplicate-logic secure-code design-classes; do
   assert_file "$repo/skills/$s/SKILL.md" "skills/$s/SKILL.md exists"
   assert_eq "---" "$(head -1 "$repo/skills/$s/SKILL.md" 2>/dev/null)" "skills/$s/SKILL.md opens with frontmatter"
   if grep -qE '^name:[[:space:]]*'"$s"'[[:space:]]*$' "$repo/skills/$s/SKILL.md" 2>/dev/null; then

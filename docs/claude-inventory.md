@@ -22,7 +22,6 @@ are not symlinked into `~/.claude/skills`.
 | `compare-code-approaches` | own | yes, `skills/compare-code-approaches` |
 | `deepen-prompt` | own | yes, `skills/deepen-prompt` |
 | `handle-duplicate-logic` | own | yes, `skills/handle-duplicate-logic` |
-| `keep-code-simple` | own | yes, `skills/keep-code-simple` |
 | `teach-topic` | own | yes, `skills/teach-topic` |
 | `secure-code` | own | yes, `skills/secure-code` |
 | `choose-plugins` | own | yes, `skills/choose-plugins` |
@@ -44,6 +43,9 @@ Removed on 2026-10-07: `config-capture`.
 
 Removed on 2026-12-27: `reach-plan-consensus` (`get-second-opinion` is now the
 only outside check).
+
+Removed on 2026-12-29: `keep-code-simple` (Claude Code's built-in `/simplify`
+replaces it).
 
 ## Output styles
 

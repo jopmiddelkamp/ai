@@ -14,7 +14,7 @@ How to read each SOLID principle, the signals of a violation and their severity,
 
 **The codebase comes first.** Its conventions, architecture, and style win over this skill. Apply the principles inside the patterns the project already uses; do not introduce a new architecture, DI style, or layering to satisfy SOLID. A pattern the whole codebase uses on purpose is not a finding on its own: raise it as a proposal instead. Document a deviation the way the codebase documents such decisions; use a marker such as `// SOLID-DEVIATION: {reason}` only when the codebase already uses it.
 
-Related skills: `keep-code-simple` (counterweight to SOLID ceremony, constructor-dependency thresholds, extraction timing) and `handle-duplicate-logic` (the DRY-SRP tension). Code examples, in Dart for illustration only: `examples/violations.md`, `examples/srp-examples.dart`, `examples/ocp-examples.dart`, `examples/lsp-examples.dart`, `examples/isp-examples.dart`, `examples/dip-examples.dart`.
+Related skill: `handle-duplicate-logic` (the DRY-SRP tension). Code examples, in Dart for illustration only: `examples/violations.md`, `examples/srp-examples.dart`, `examples/ocp-examples.dart`, `examples/lsp-examples.dart`, `examples/isp-examples.dart`, `examples/dip-examples.dart`.
 
 ## How to read each principle
 
@@ -44,7 +44,7 @@ Without explicit layers, the same rule holds per module or file: one module, one
 | 3 | LSP | An implementation throws not-implemented or unsupported (`NotImplementedException`, `UnsupportedOperationException`, `UnimplementedError`) | High |
 | 4 | LSP | Code type-checks the implementation (`is`, `as`, `instanceof`, `typeof`) | High |
 | 5 | DIP | `new ConcreteService()` in business logic | High |
-| 6 | SRP | Too many constructor dependencies (thresholds in `keep-code-simple`) | Medium |
+| 6 | SRP | Too many constructor dependencies: 6-7 means check whether to split, 8 or more is almost certainly a violation | Medium |
 | 7 | SRP | Class name contains Manager, Helper, Utils, or Processor | Medium |
 | 8 | OCP | Growing switch or if-else chain that checks type, status, or variant | Medium |
 | 9 | ISP | Interface with more than 7 methods serving different clients | Medium |
@@ -81,4 +81,4 @@ When you find one violation, look for its siblings, and fix the root principle r
 - An exhaustive switch over a closed set (sealed types, discriminated unions), when the codebase already uses it: the compiler flags every missed case, so it can be the simpler choice.
 - A known violation during rapid prototyping, if a cleanup pass is scheduled.
 
-For over-engineering detection and when to extract, see `keep-code-simple`.
+To clean up over-engineering in changed code, run `/simplify`.

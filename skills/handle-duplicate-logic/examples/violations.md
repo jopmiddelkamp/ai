@@ -257,7 +257,6 @@ class ParkingInfoCard extends StatelessWidget {
 }
 
 // DRY: 2 instances — too early to extract. Wait for the third.
-// See keep-code-simple, Premature Abstraction anti-pattern.
 ```
 
 ## 8. Frontend/Backend Validation Drift

@@ -14,7 +14,7 @@ DRY is about knowledge, not code. Two identical-looking blocks are not always a 
 
 **When you review or advise on code,** label each finding with its severity from the review checklist below and list the most severe first. Explain each finding by the principle and its reason, not by this skill or its tables, because the reader has not seen them. Keep the answer to the findings, each stated once: what, severity, why, and the fix. Stay inside the code shown and the question asked: no sections on topics outside this principle, no redesign sketch or target-shape code, and no findings about code that does not exist yet. State as fact only what the code or the user shows; call anything else an assumption.
 
-Related skills: `keep-code-simple` (extraction timing and the wrong-abstraction guards) and `design-classes` (the SRP-DRY tension). Code examples, language illustrative only: `examples/real-vs-coincidental.dart`, `examples/wrong-abstraction.dart`, `examples/violations.md`, `examples/damp-tests.dart`.
+Related skill: `design-classes` (the SRP-DRY tension). To clean up duplication in changed code, run `/simplify`. Code examples, language illustrative only: `examples/real-vs-coincidental.dart`, `examples/wrong-abstraction.dart`, `examples/violations.md`, `examples/damp-tests.dart`.
 
 ## Do these change for the same reason?
 
