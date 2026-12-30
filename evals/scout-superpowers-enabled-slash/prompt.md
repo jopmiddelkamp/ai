@@ -14,6 +14,7 @@ Scan output:
 | plugin | user | skills | agents | commands | mcp | hooks | lsp | desc-chars |
 |---|---|---|---|---|---|---|---|---|
 | code-simplifier@claude-plugins-official | false | 0 | 1 | 0 | - | - | - | 310 |
+| mattpocock-skills@claude-plugins-official | true | 27 | 0 | 0 | - | - | - | 2600 |
 | sentry@claude-plugins-official | false | 9 | 0 | 0 | sentry | - | - | 2100 |
 | superpowers@claude-plugins-official | false | 14 | 1 | 3 | - | SessionStart | - | 4200 |
 | superpowers@superpowers-marketplace | false | 14 | 1 | 3 | - | SessionStart | - | 4200 |
@@ -21,11 +22,13 @@ Scan output:
 # This project's settings
 
 .claude/settings.json: missing
-.claude/settings.local.json: missing
+.claude/settings.local.json: {"enabledPlugins": {"superpowers@claude-plugins-official": true}}
 
 # Usage in the last 30 sessions
 
-No plugin components called.
+## Plugin components called (count, name)
+
+      7 skill superpowers:brainstorming
 ```
 
 Repo facts: go.mod depends on chi and sentry-go. Almost all files are .go. There is a Dockerfile and a .github/workflows/ci.yml.

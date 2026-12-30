@@ -3,7 +3,7 @@
 # before a branch is finished, outside check), and in a repo that uses gflow or
 # sflow also the rule for the work branch.
 # Why every session: Claude can fix a security bug without loading any
-# Superpowers skill, so a hook on those skills misses that work.
+# skill, so a hook on skills misses that work.
 set -uo pipefail
 
 cat <<'RULE'
@@ -23,7 +23,7 @@ cat <<'RULE'
 
 # Outside check (the user's rule, from the ai plugin)
 
-Superpowers has no step for models from other companies. This rule adds one. It applies in two cases:
+The planning and build skills have no step for models from other companies. This rule adds one. It applies in two cases:
 - You will present a new design, in a design doc, in a plan or only in the chat.
 - You will change code that touches security, money, keys or a data migration, bug fixes included.
 

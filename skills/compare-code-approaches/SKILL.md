@@ -122,4 +122,4 @@ Before you present it, check the specific failure points: every cell has a reaso
 
 ## Inside a planning workflow
 
-This skill settles one decision; it does not scope the work. Run it inside a planning session, after the problem statement, non-goals, and constraints are set, because the gate in step 4 needs them. A planning skill names the candidate approaches, this skill picks one, and the recommendation goes back into the plan or design spec. With the superpowers plugin, that is the approach-comparison step of `superpowers:brainstorming` and the file-structure step of `superpowers:writing-plans`, where module placement and new dependencies get locked in.
+This skill settles one decision; it does not scope the work. Run it inside a planning session, after the problem statement, non-goals, and constraints are set, because the gate in step 4 needs them. A planning skill names the candidate approaches, this skill picks one, and the recommendation goes back into the plan or design spec. With the `mattpocock-skills` plugin, that is a decision in a `mattpocock-skills:grilling` round, before `/to-spec` writes the spec.

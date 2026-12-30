@@ -63,14 +63,14 @@ bash scripts/web-prefs.sh    # copy the output style for claude.ai
 bash scripts/eval-with-plugins.sh 'prcs-*' humanizer@humanizer -- --runs 3  # evals that need another plugin
 ```
 
-## Outside models and Superpowers
+## Outside models and Matt Pocock's skills
 
-The [Superpowers](https://github.com/obra/superpowers) plugin controls the work: design, plan, build and review. This plugin adds two things to it.
+The [mattpocock-skills](https://github.com/mattpocock/skills) plugin holds the base workflow: design, spec, tickets, build and review. This plugin adds two things to it.
 
 - **An outside check.** Before a design is approved, and before a change to security, money, keys or data migrations, Claude asks which check you want. You pick `ai:get-second-opinion` (one check by one model: Codex by default, or Gemini, or Claude in a fresh session) or none.
-- **Your own git flow.** In a repo with a `.gflow/` or `.sflow/` folder, hooks block the Superpowers git steps and raw branch commands. gflow or sflow makes, merges and finishes every branch.
+- **Your own git flow.** In a repo with a `.gflow/` or `.sflow/` folder, hooks block raw branch commands and new worktrees made outside gflow or sflow. They also block the git steps of the Superpowers plugin, for when you turn it on. gflow or sflow makes, merges and finishes every branch.
 
-The skill also works without Superpowers. It calls the model through [ask.sh](skills/get-second-opinion/ask.sh), which sends only the named files and stops on a possible secret.
+The `ai:get-second-opinion` skill also works without that plugin. It calls the model through [ask.sh](skills/get-second-opinion/ask.sh), which sends only the named files and stops on a possible secret.
 
 ## Claude web
 

@@ -42,6 +42,7 @@ github@claude-plugins-official
 gitkraken-hooks@gitkraken
 humanizer@humanizer
 kotlin-lsp@claude-plugins-official
+mattpocock-skills@claude-plugins-official
 mcp-server-dev@claude-plugins-official
 microsoft-docs@claude-plugins-official
 php-lsp@claude-plugins-official
@@ -56,9 +57,7 @@ slack@claude-plugins-official
 stellar-dev@stellar-dev
 supabase@claude-plugins-official
 superpowers-chrome@superpowers-marketplace
-superpowers-dev@superpowers-marketplace
 superpowers-developing-for-claude-code@superpowers-marketplace
-superpowers@claude-plugins-official
 swift-lsp@claude-plugins-official
 vercel@claude-plugins-official
 ```

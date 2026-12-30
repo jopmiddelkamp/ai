@@ -16,6 +16,7 @@ Scan output:
 | code-simplifier@claude-plugins-official | false | 0 | 1 | 0 | - | - | - | 310 |
 | expo@claude-plugins-official | false | 24 | 0 | 0 | expo | - | - | 8900 |
 | linear@claude-plugins-official | false | 0 | 0 | 0 | linear | - | - | 0 |
+| mattpocock-skills@claude-plugins-official | true | 27 | 0 | 0 | - | - | - | 2600 |
 | sentry@claude-plugins-official | false | 9 | 0 | 0 | sentry | - | - | 2100 |
 | superpowers@claude-plugins-official | false | 14 | 1 | 3 | - | SessionStart | - | 4200 |
 | superpowers@superpowers-marketplace | false | 14 | 1 | 3 | - | SessionStart | - | 4200 |
