@@ -1,6 +1,6 @@
 ---
 name: address-review-comments
-description: Use when a reviewer (Copilot, a bot, or a person) left comments on a pull request the user authored and the comments are not acted on yet. Prepares a simplified fix per comment in the background, walks through the comments one by one with a verdict and that fix, agrees on each with the user in a short dialogue, verifies all fixes once at the end, and drafts one reply per thread. Triggers on "address the review", "go through the review comments", "work through Copilot's comments", "handle the PR feedback one by one", "fix the review comments", and on Dutch requests such as "loop de review door", "verwerk de review-comments", "pak de PR-feedback op". Not for replies to comments that commits already act on; ai:reply-to-review-comments covers that. Not for writing a review of someone else's PR.
+description: Use when a reviewer (Copilot, a bot, or a person) left comments on a pull request the user authored and the comments are not acted on yet. Prepares a fix per comment in the background, simplified when the user wants that, walks through the comments one by one with a verdict and that fix, agrees on each with the user in a short dialogue, verifies all fixes once at the end, and drafts one reply per thread. Triggers on "address the review", "go through the review comments", "work through Copilot's comments", "handle the PR feedback one by one", "fix the review comments", and on Dutch requests such as "loop de review door", "verwerk de review-comments", "pak de PR-feedback op". Not for replies to comments that commits already act on; ai:reply-to-review-comments covers that. Not for writing a review of someone else's PR.
 ---
 
 # Address review comments one by one
@@ -9,7 +9,8 @@ This skill takes the open review comments on the user's pull request (PR) throug
 
 ```mermaid
 flowchart LR
-  A[Collect open threads] --> P[Background subagents: prepare and simplify the fixes, 5 threads ahead]
+  A[Collect open threads] --> M[Ask: simplify or quick]
+  M --> P[Background subagents: prepare the fixes, 5 threads ahead]
   P --> B[Discuss each thread, one at a time]
   B -->|answer| P
   B -->|last thread| C[Combine all fixes, verify them once]
@@ -53,7 +54,7 @@ flowchart LR
 3. Keep a thread only when `isResolved` is `false` and the author of the last comment is not `pullRequest.author.login`. An unresolved thread where the PR author wrote last can still need work, for example after "I will fix this". Do not discuss it, but list it in the overview under "Answered by you, still open", so the user can add it.
 4. A review body with a request in it, and no line thread, also counts. Discuss it like a thread. Its reply goes in a PR comment, not a thread reply. Read the PR comments with `gh pr view {n} --json comments`. Skip a request when a comment by `pullRequest.author.login` starts with a `>` quote of it, unless the reviewer wrote again after that comment.
 5. Note per thread: the thread `id`, the root comment `databaseId` and `url` from `root`, the path and line, the reviewer login, and whether the reviewer is a `Bot`.
-6. Show the overview in this format. Then start step 2 at once, without a question.
+6. Show the overview in this format, with the question about the mode at the end. Start step 2 after the answer.
 
 ```markdown
 I have read the {n} open threads and the code they point at. {Who the reviewers are, in one sentence. Say what you did with a review body: an item of its own, or only an overview of the threads.}
@@ -66,9 +67,18 @@ I have read the {n} open threads and the code they point at. {Who the reviewers 
 ### Answered by you, still open
 
 - {path}:{line} · {reviewer} · {summary of your last reply in at most 8 words}
+
+### How do you want the fixes?
+
+- **Simplify:** `/simplify` looks for a simpler version of each fix before you see it. The wait for the first thread is longer.
+- **Quick:** you see each fix as it is made. You can say "simplify this one" for any thread.
+
+Simplify or quick?
 ```
 
 Leave out the "Answered by you, still open" heading when no thread fits it.
+
+Ask for the mode once. When the user's request already names it, for example "quick", "I am in a hurry", or "without simplify", leave out the question, say in one sentence which mode you use, and start step 2 at once. The user can change the mode at any time. The new mode counts for the threads that are not started yet.
 
 ## 2. Prepare the threads in the background
 
@@ -90,10 +100,10 @@ The subagent does this:
 2. Check each claim in the comment on its own against the code, and the code around it. When a quick run can prove or disprove a claim, run it.
 3. When the claim is false, the comment is out of scope for this PR, or the choice is the user's, change no code. Report the proof, or option A and option B with a short diff each.
 4. Otherwise, make the best fix with the `ai:write-readable-code` skill, and trace the failing case through it.
-5. Run the `simplify` skill on this fix only. Give it the worktree path and the exact diff command, `git -C {worktree} diff HEAD`. Without them it can review the wrong repo or the whole PR. Run `git -C {worktree} add -N .` first, so the diff shows new files.
+5. In simplify mode only: run the `simplify` skill on this fix only. Give it the worktree path and the exact diff command, `git -C {worktree} diff {commit before the fix}`. That diff also works when the fix is already committed. Without them it can review the wrong repo or the whole PR. Run `git -C {worktree} add -N .` first, so the diff shows new files.
 6. Commit the result as one commit, with the repo's commit-message rules.
 7. Do not run the `verify` skill or the full test suite. Step 4 of this skill does that once for all fixes.
-8. Report the verdict with its proof, the commit hash, the final diff, what `simplify` changed, and everything you are not sure of.
+8. Report the verdict with its proof, the commit hash, the final diff, what `simplify` changed if it ran, and everything you are not sure of.
 
 A report can come in while a thread is open. Then write at most one short line, and do not show the new thread. The user is still reading the open one.
 
@@ -150,8 +160,9 @@ For "Needs your input", **My proposal** gives option A and option B, A is your p
 |---|---|
 | Yes, or a clear agreement | Record the decision. The fix is ready in its worktree. In the same message, show the block for the next thread. Do not ask "shall I continue". |
 | No, with a reason or a small change | Check the reason against the code. Then show the full block for the same thread again, with the same header and quote, and the updated **My verdict**, **My opinion**, and **My proposal**. After the yes, the same subagent puts the change in its commit. |
-| No, with a different fix that needs real work | Check the reason against the code. Send the new fix to the same subagent, which makes it, runs `simplify`, and changes its commit. In the same message, show the next thread. When the new fix is ready and the open thread has its answer, show the full block for this thread again. |
-| A or B | The same subagent makes the picked option, as in the row above. For a tiny change, record the decision and go on. |
+| No, with a different fix that needs real work | Check the reason against the code. Send the new fix to the same subagent, which makes it, runs `simplify` in simplify mode, and changes its commit. In the same message, show the next thread. When the new fix is ready and the open thread has its answer, show the full block for this thread again. |
+| "Simplify this one" | The same subagent runs `simplify` on its fix and changes its commit. In the same message, show the next thread, and show this thread again when the result is ready. A fix without a subagent gets one first. |
+| A or B | The same subagent makes the picked option, as for a different fix. For a tiny change, record the decision and go on. |
 | A question | Answer it in at most 3 sentences. Then show the full block for the same thread again, updated when the answer changes it. |
 
 - When two threads ask for the same change, say so in the block of the first one, and decide them together. The block of the second one then only refers to that decision and asks for agreement.
