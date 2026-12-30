@@ -1,6 +1,6 @@
 ---
 name: address-review-comments
-description: Use when a reviewer (Copilot, a bot, or a person) left comments on a pull request the user authored and the comments are not acted on yet. Prepares a fix per comment in the background, simplified when the user wants that, walks through the comments one by one with a verdict and that fix, agrees on each with the user in a short dialogue, verifies all fixes once at the end, and drafts one reply per thread. Triggers on "address the review", "go through the review comments", "work through Copilot's comments", "handle the PR feedback one by one", "fix the review comments", and on Dutch requests such as "loop de review door", "verwerk de review-comments", "pak de PR-feedback op". Not for replies to comments that commits already act on; ai:reply-to-review-comments covers that. Not for writing a review of someone else's PR.
+description: Use when a reviewer (Copilot, a bot, or a person) left comments on a pull request the user authored and the comments are not acted on yet. Prepares a fix per comment in the background, simplified when the user wants that, walks through the comments one by one with a verdict and that fix, agrees on each with the user in a short dialogue, verifies all fixes once at the end when the user wants that, and drafts one reply per thread. Triggers on "address the review", "go through the review comments", "work through Copilot's comments", "handle the PR feedback one by one", "fix the review comments", and on Dutch requests such as "loop de review door", "verwerk de review-comments", "pak de PR-feedback op". Not for replies to comments that commits already act on; ai:reply-to-review-comments covers that. Not for writing a review of someone else's PR.
 ---
 
 # Address review comments one by one
@@ -9,11 +9,11 @@ This skill takes the open review comments on the user's pull request (PR) throug
 
 ```mermaid
 flowchart LR
-  A[Collect open threads] --> M[Ask: simplify or quick]
+  A[Collect open threads] --> M[Ask: simplify, verify, both, or none]
   M --> P[Background subagents: prepare the fixes, 5 threads ahead]
   P --> B[Discuss each thread, one at a time]
   B -->|answer| P
-  B -->|last thread| C[Combine all fixes, verify them once]
+  B -->|last thread| C[Combine all fixes, run the repo checks, verify once if chosen]
   C --> D[Draft one reply per thread]
   D --> E[Push and post after the user's OK]
 ```
@@ -23,7 +23,7 @@ flowchart LR
 - **Resolve only bot threads.** After its reply is posted, resolve a thread whose root comment author has `__typename` `Bot`, such as Copilot, as `ai:reply-to-review-comments` step 6 describes. Never resolve or hide a thread that a person opened. That person resolves it.
 - **Never post or push without the user's OK in chat.** An OK covers only the replies it names.
 - **One thread at a time** in the discussion phase. During that phase, do not change the user's checkout. Subagents make the fixes in their own worktrees. A fix reaches the work branch only after the user agrees.
-- **Plain text only.** Never use a question tool, a menu, or buttons, such as `AskUserQuestion`, in any phase. Ask in the chat text. The user answers in text, for example "Yes" or "No, because …".
+- **Plain text only, with one exception.** The question about the extra steps in step 1 uses `AskUserQuestion`. For every other question, never use a question tool, a menu, or buttons. Ask in the chat text. The user answers in text, for example "Yes" or "No, because …".
 - **Fixed formats.** Use the formats in this skill exactly, for every thread and every round. Do not drop, rename, or reorder a part.
 
 ## 1. Collect the open threads
@@ -54,7 +54,7 @@ flowchart LR
 3. Keep a thread only when `isResolved` is `false` and the author of the last comment is not `pullRequest.author.login`. An unresolved thread where the PR author wrote last can still need work, for example after "I will fix this". Do not discuss it, but list it in the overview under "Answered by you, still open", so the user can add it.
 4. A review body with a request in it, and no line thread, also counts. Discuss it like a thread. Its reply goes in a PR comment, not a thread reply. Read the PR comments with `gh pr view {n} --json comments`. Skip a request when a comment by `pullRequest.author.login` starts with a `>` quote of it, unless the reviewer wrote again after that comment.
 5. Note per thread: the thread `id`, the root comment `databaseId` and `url` from `root`, the path and line, the reviewer login, and whether the reviewer is a `Bot`.
-6. Show the overview in this format, with the question about the mode at the end. Start step 2 after the answer.
+6. Show the overview in this format, then ask which extra steps the user wants. Start step 2 after the answer.
 
 ```markdown
 I have read the {n} open threads and the code they point at. {Who the reviewers are, in one sentence. Say what you did with a review body: an item of its own, or only an overview of the threads.}
@@ -67,18 +67,32 @@ I have read the {n} open threads and the code they point at. {Who the reviewers 
 ### Answered by you, still open
 
 - {path}:{line} · {reviewer} · {summary of your last reply in at most 8 words}
-
-### How do you want the fixes?
-
-- **Simplify:** `/simplify` looks for a simpler version of each fix before you see it. The wait for the first thread is longer.
-- **Quick:** you see each fix as it is made. You can say "simplify this one" for any thread.
-
-Simplify or quick?
 ```
 
 Leave out the "Answered by you, still open" heading when no thread fits it.
 
-Ask for the mode once. When the user's request already names it, for example "quick", "I am in a hurry", or "without simplify", leave out the question, say in one sentence which mode you use, and start step 2 at once. The user can change the mode at any time. The new mode counts for the threads that are not started yet.
+### Ask for the extra steps
+
+Ask once, in one `AskUserQuestion` call with `multiSelect: false`. The tool cannot tick boxes in advance, so the first option is the default: the user gets both steps with one key press.
+
+- Question: "Which extra steps do you want for the fixes?"
+- Header: "Extra steps"
+- Options, in this order:
+
+| Label | Description |
+|---|---|
+| Both (Recommended) | Simplify each fix before you see it, and verify all fixes at the end. |
+| Only simplify | `/simplify` looks for a simpler version of each fix. The wait for the first thread is longer. No verify at the end. |
+| Only verify | You see each fix as it is made. At the end, each problem is tried before and after the fix. |
+| None | The fastest way. Only the repo's own checks run at the end. |
+
+When the tool is not available, ask the same question in the chat text with the same four options.
+
+The answer sets two switches: **simplify** on or off, and **verify** on or off. The repo's own checks, such as the tests and the linter, always run.
+
+When the user's request already settles both switches, leave out the question, say in one sentence what you use, and start step 2 at once. "Quick" or "I am in a hurry" means both off. When the request settles only one, for example "without simplify", ask only about the other one, with a yes and a no option.
+
+The user can change a switch at any time. For simplify, the change counts for the threads that are not started yet. For verify, it counts until step 4 is done.
 
 ## 2. Prepare the threads in the background
 
@@ -100,9 +114,9 @@ The subagent does this:
 2. Check each claim in the comment on its own against the code, and the code around it. When a quick run can prove or disprove a claim, run it.
 3. When the claim is false, the comment is out of scope for this PR, or the choice is the user's, change no code. Report the proof, or option A and option B with a short diff each.
 4. Otherwise, make the best fix with the `ai:write-readable-code` skill, and trace the failing case through it.
-5. In simplify mode only: run the `simplify` skill on this fix only. Give it the worktree path and the exact diff command, `git -C {worktree} diff {commit before the fix}`. That diff also works when the fix is already committed. Without them it can review the wrong repo or the whole PR. Run `git -C {worktree} add -N .` first, so the diff shows new files.
+5. Only when simplify is on: run the `simplify` skill on this fix only. Give it the worktree path and the exact diff command, `git -C {worktree} diff {commit before the fix}`. That diff also works when the fix is already committed. Without them it can review the wrong repo or the whole PR. Run `git -C {worktree} add -N .` first, so the diff shows new files.
 6. Commit the result as one commit, with the repo's commit-message rules.
-7. Do not run the `verify` skill or the full test suite. Step 4 of this skill does that once for all fixes.
+7. Do not run the `verify` skill or the full test suite. Step 4 of this skill covers all fixes at once.
 8. Report the verdict with its proof, the commit hash, the final diff, what `simplify` changed if it ran, and everything you are not sure of.
 
 A report can come in while a thread is open. Then write at most one short line, and do not show the new thread. The user is still reading the open one.
@@ -160,14 +174,14 @@ For "Needs your input", **My proposal** gives option A and option B, A is your p
 |---|---|
 | Yes, or a clear agreement | Record the decision. The fix is ready in its worktree. In the same message, show the block for the next thread. Do not ask "shall I continue". |
 | No, with a reason or a small change | Check the reason against the code. Then show the full block for the same thread again, with the same header and quote, and the updated **My verdict**, **My opinion**, and **My proposal**. After the yes, the same subagent puts the change in its commit. |
-| No, with a different fix that needs real work | Check the reason against the code. Send the new fix to the same subagent, which makes it, runs `simplify` in simplify mode, and changes its commit. In the same message, show the next thread. When the new fix is ready and the open thread has its answer, show the full block for this thread again. |
+| No, with a different fix that needs real work | Check the reason against the code. Send the new fix to the same subagent, which makes it, runs `simplify` when it is on, and changes its commit. In the same message, show the next thread. When the new fix is ready and the open thread has its answer, show the full block for this thread again. |
 | "Simplify this one" | The same subagent runs `simplify` on its fix and changes its commit. In the same message, show the next thread, and show this thread again when the result is ready. A fix without a subagent gets one first. |
 | A or B | The same subagent makes the picked option, as for a different fix. For a tiny change, record the decision and go on. |
 | A question | Answer it in at most 3 sentences. Then show the full block for the same thread again, updated when the answer changes it. |
 
 - When two threads ask for the same change, say so in the block of the first one, and decide them together. The block of the second one then only refers to that decision and asks for agreement.
 
-## 4. Combine all fixes and verify them once
+## 4. Combine all fixes and check them once
 
 Each fix can pass alone and still break another one.
 
@@ -176,10 +190,10 @@ Each fix can pass alone and still break another one.
    - A fix without a subagent: make the change and commit it.
    - When a cherry-pick conflicts, solve it so that both agreed fixes stay. When that changes an agreed fix, show the user the diff and ask.
 2. Run the check command that the repo's `CLAUDE.md` or `AGENTS.md` names. When it names none, run the tests, the linter, and the type check.
-3. Verify every fix on the combined code, tiny fixes included. Use the `verify` skill when it is available. Make a worktree of the old code with `git worktree add --detach {worktree} {start}`, in a folder named `temp-{branch}-before`, so you can run the same case before and after.
+3. Only when verify is on: verify every fix on the combined code, tiny fixes included. Use the `verify` skill when it is available. Make a worktree of the old code with `git worktree add --detach {worktree} {start}`, in a folder named `temp-{branch}-before`, so you can run the same case before and after.
    - The problem of each thread is gone. For a visual fix, such as a color, run the app and look at it.
    - Everything else works as before. Look for an input or a caller that a fix breaks.
-4. Show one table for all fixes. When a case could not run, say so. Never write that it passes.
+4. Show the result. When verify is off, say in one sentence which repo checks passed and that the fixes are not verified. When verify is on, show one table for all fixes. When a case could not run, say so. Never write that it passes.
 
    ```markdown
    | # | Thread | Before | After | Verify |
@@ -188,9 +202,9 @@ Each fix can pass alone and still break another one.
    | 3 | cart.ts:88 | an empty cart crashes | an empty cart still crashes | fails |
    ```
 
-5. When a check or a verify fails, find the thread that causes it. Show the user that thread with the real output and the correction as a diff, one thread at a time in thread order, and ask. After the OK, put the correction in the commit of its thread with `git commit --fixup {sha}` and `GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash {sha}~1`. This changes the commit hashes, so do it before you draft the replies. Then run the checks again, and verify again every fix that the correction can touch. Do not draft replies while a check or a verify fails.
+5. When a check or a verify fails, find the thread that causes it. Show the user that thread with the real output and the correction as a diff, one thread at a time in thread order, and ask. After the OK, put the correction in the commit of its thread with `git commit --fixup {sha}` and `GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash {sha}~1`. This changes the commit hashes, so do it before you draft the replies. Then run the checks again. When verify is on, verify again every fix that the correction can touch. Do not draft replies while a check or a verify fails.
 6. When everything passes, remove each worktree of this skill with `git worktree remove {worktree}`.
-7. Do not push yet.
+7. Do not push yet. When verify is off, no reply says or suggests that the fix was verified.
 
 ## 5. Draft one reply per thread
 
