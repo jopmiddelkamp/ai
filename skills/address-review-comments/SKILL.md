@@ -77,6 +77,8 @@ The user waits once, for the first thread. After that, the next threads are read
 Before the first subagent, check that the PR's head branch is checked out and that `git status --short` is empty. If not, ask the user what to do. Note the commit hash of `HEAD` as `{start}`. Every worktree starts from it, and step 4 compares with it.
 
 1. Start one background subagent for each of the first 5 threads, all in one message. Give each its own worktree outside the repo folder: `git worktree add --detach {worktree} {start}`.
+   - Name the folder `temp-{branch}-thread-{i}`, with each `/` in the branch name as `-`. For thread 1 of `feature/foo-bar`, that is `temp-feature-foo-bar-thread-1`.
+   - Keep `--detach`. Do not make a branch: the worktree is temporary, and the flow guard hook denies new branches in gflow and sflow repos.
 2. Give the subagent the full comment, the path and line, the worktree path, and the steps below. When you already see a good fix, give that as a first idea.
 3. Each time a subagent is done or the user answers, start the next thread, until 5 threads ahead of the open one are ready or in progress. Never run more than 5 subagents at the same time.
 4. When two threads ask for the same change, or change the same function, give both to one subagent. It makes one commit per thread.
@@ -163,7 +165,7 @@ Each fix can pass alone and still break another one.
    - A fix without a subagent: make the change and commit it.
    - When a cherry-pick conflicts, solve it so that both agreed fixes stay. When that changes an agreed fix, show the user the diff and ask.
 2. Run the check command that the repo's `CLAUDE.md` or `AGENTS.md` names. When it names none, run the tests, the linter, and the type check.
-3. Verify every fix on the combined code, tiny fixes included. Use the `verify` skill when it is available. Make a worktree of the old code with `git worktree add --detach {worktree} {start}`, so you can run the same case before and after.
+3. Verify every fix on the combined code, tiny fixes included. Use the `verify` skill when it is available. Make a worktree of the old code with `git worktree add --detach {worktree} {start}`, in a folder named `temp-{branch}-before`, so you can run the same case before and after.
    - The problem of each thread is gone. For a visual fix, such as a color, run the app and look at it.
    - Everything else works as before. Look for an input or a caller that a fix breaks.
 4. Show one table for all fixes. When a case could not run, say so. Never write that it passes.
