@@ -39,21 +39,23 @@ flowchart LR
          author{login}
          reviewThreads(first:100,after:$endCursor){
            pageInfo{ hasNextPage endCursor }
-           nodes{ id isResolved isOutdated path line
-             root:comments(first:1){ nodes{ databaseId url author{login __typename} } }
+           nodes{ id isResolved isOutdated subjectType path line originalLine originalStartLine
+             root:comments(first:1){ nodes{ databaseId url diffHunk author{login __typename} } }
              comments(last:50){ totalCount nodes{ databaseId author{login} body url createdAt } } }
          }
          reviews(last:100){ totalCount nodes{ author{login} body state url } }
        }
      }
-   }'
+   }' --jq '(.data.repository.pullRequest.reviewThreads.nodes[].root.nodes[].diffHunk) |= (split("\n") | .[-20:] | join("\n"))'
    ```
+
+   `diffHunk` is the difference between the target branch and the PR that the reviewer saw. It ends at the line of the comment and can be 1000 lines long, so the `--jq` filter keeps the last 20 lines.
 
    `comments(last:50)` returns the newest 50 comments of a thread, so the last comment is always there. When a thread has a `totalCount` above 50, or `reviews` has a `totalCount` above 100, tell the user that the older comments are not in the list.
 
 3. Keep a thread only when `isResolved` is `false` and the author of the last comment is not `pullRequest.author.login`. An unresolved thread where the PR author wrote last can still need work, for example after "I will fix this". Do not discuss it, but list it in the overview under "Answered by you, still open", so the user can add it.
 4. A review body with a request in it, and no line thread, also counts. Discuss it like a thread. Its reply goes in a PR comment, not a thread reply. Read the PR comments with `gh pr view {n} --json comments`. Skip a request when a comment by `pullRequest.author.login` starts with a `>` quote of it, unless the reviewer wrote again after that comment.
-5. Note per thread: the thread `id`, the root comment `databaseId` and `url` from `root`, the path and line, the reviewer login, and whether the reviewer is a `Bot`.
+5. Note per thread: the thread `id`, the root comment `databaseId` and `url` from `root`, the path and line, the `diffHunk`, the reviewer login, and whether the reviewer is a `Bot`.
 6. Show the overview in this format, then ask which extra steps the user wants. Start step 2 after the answer.
 
 ```markdown
@@ -131,12 +133,20 @@ Before you show a thread, check the report against the code yourself. Bots such 
 
 ### The thread block
 
-Show every thread in this format. The header and the quote always come first.
+Show every thread in this format. The header, the code in the PR, and the comment always come first.
 
 ````markdown
 ### {i}/{n} · {path}:{line} · {reviewer} ([thread]({root url}))
 
-> {The reviewer's original comment, word for word. When it is longer than 8 lines, quote the sentences that carry the request, and mark each cut with […].}
+**Code in this PR:**
+```diff
+{the last lines of `diffHunk`, unchanged, with their `+`, `-`, or space}
+```
+
+**Comment from {reviewer}:**
+```text
+{The reviewer's original comment, word for word. When it is longer than 8 lines, show the sentences that carry the request, and mark each cut with […].}
+```
 
 **My verdict:** Fix | Don't fix | Follow-up ticket | Needs your input
 
@@ -157,7 +167,16 @@ Do you agree?
 
 For a review body with no line thread, the header is `### {i}/{n} · review body · {reviewer} ([review]({review url}))`.
 
-Put the full repo path and the start line in bold above every diff block. When the change touches more than one place, show one diff block per place.
+**Code in this PR** follows these rules:
+
+- For a comment on one line, show that line and at most 3 lines above it. For a comment on a range (`originalStartLine` to `originalLine`), show the range, at most 15 lines. Mark a cut with `…`.
+- Copy the lines. Never write them from memory, and never put your fix in this block.
+- When `isOutdated` is `true`, the label is **Code in this PR, at the time of the comment:**.
+- Leave out the label and the block for a review body and for a comment on a whole file (`subjectType` is `FILE`). They point at no line.
+
+**Comment from {reviewer}** is a code block, and a code block does not wrap. Break each line at about 90 characters, and change nothing else. When the comment or the code has a code block of its own, use a longer fence around it, such as four backticks.
+
+Put the full repo path and the start line in bold above every diff block in **My proposal**. When the change touches more than one place, show one diff block per place.
 
 For "Needs your input", **My proposal** gives option A and option B, A is your pick, and the last line is `A or B?` instead of `Do you agree?`.
 
@@ -173,7 +192,7 @@ For "Needs your input", **My proposal** gives option A and option B, A is your p
 | Answer | What you do |
 |---|---|
 | Yes, or a clear agreement | Record the decision. The fix is ready in its worktree. In the same message, show the block for the next thread. Do not ask "shall I continue". |
-| No, with a reason or a small change | Check the reason against the code. Then show the full block for the same thread again, with the same header and quote, and the updated **My verdict**, **My opinion**, and **My proposal**. After the yes, the same subagent puts the change in its commit. |
+| No, with a reason or a small change | Check the reason against the code. Then show the full block for the same thread again, with the same header, code, and comment, and the updated **My verdict**, **My opinion**, and **My proposal**. After the yes, the same subagent puts the change in its commit. |
 | No, with a different fix that needs real work | Check the reason against the code. Send the new fix to the same subagent, which makes it, runs `simplify` when it is on, and changes its commit. In the same message, show the next thread. When the new fix is ready and the open thread has its answer, show the full block for this thread again. |
 | "Simplify this one" | The same subagent runs `simplify` on its fix and changes its commit. In the same message, show the next thread, and show this thread again when the result is ready. A fix without a subagent gets one first. |
 | A or B | The same subagent makes the picked option, as for a different fix. For a tiny change, record the decision and go on. |
