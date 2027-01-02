@@ -106,6 +106,88 @@ for config in "guard-allow-squash-merge=false" "guard-allow-squash-merge=yes" "#
   assert_eq "deny" "$(decision "$sandbox/squash-off" "gh pr merge 12 --squash")" "the switch stays off for: $config"
 done
 
+# The same actions through `gh api`.
+echo "mode=protected" >"$sandbox/squash-off/.gflow/config"
+api_merge="gh api -X PUT repos/o/r/pulls/12/merge"
+api_auto_merge="gh api -X PUT repos/o/r/pulls/12/ccr/auto_merge"
+seen_command='R=repos/o/r; S=abc; gh api $R/pulls/38 --jq .state; gh api -X PUT $R/pulls/38/merge -f merge_method=squash -f sha=$S'
+heredoc_mutation=$'gh api graphql -f query="$(cat <<\'EOF\'\nmutation { mergePullRequest(input: {pullRequestId: "x"}) { clientMutationId } }\nEOF\n)"'
+
+for command in "$seen_command" \
+               "$api_merge -f merge_method=squash" "$api_auto_merge -f merge_method=squash" \
+               "$api_merge -F merge_method=squash" "$api_merge --field merge_method=squash" \
+               "$api_merge --raw-field=merge_method=squash" "$api_merge -fmerge_method=squash" \
+               "gh api repos/o/r/pulls/12/merge -f merge_method=squash --method=put" \
+               "gh api -XPUT /repos/{owner}/{repo}/pulls/12/merge -f merge_method=squash" \
+               "gh api --method PUT https://api.github.com/repos/o/r/pulls/12/merge -f merge_method=squash" \
+               "$api_merge -f merge_method=squash -f commit_title='fix: x' --jq .merged 2>&1 | tail -5"; do
+  assert_eq "" "$(run "$sandbox/squash" "$command")" "switch on: silent for $command"
+  for name in squash-off squash-local sflow-squash gflow sflow; do
+    assert_eq "deny" "$(decision "$sandbox/$name" "$command")" "switch off ($name): denies $command"
+  done
+done
+
+for name in squash squash-off sflow; do
+  for command in "${seen_command/squash/merge}" \
+                 "$api_merge" "$api_merge -f merge_method=merge" "$api_merge -f merge_method=rebase" "$api_merge -f sha=abc" \
+                 "$api_auto_merge" "$api_auto_merge -f merge_method=merge" \
+                 "$api_merge --input body.json" "$api_merge --input=- -f merge_method=squash" \
+                 "$api_merge -F merge_method=@method.txt" "$api_merge -f merge_method=\$METHOD" \
+                 "METHOD=squash; $api_merge -f merge_method=\$METHOD" \
+                 "$api_merge -f merge_method=squash -f merge_method=merge" \
+                 "$api_merge -f merge_method=squash \$EXTRA" "E='-f merge_method=merge'; $api_merge -f merge_method=squash \$E" \
+                 "$api_merge?merge_method=merge -f merge_method=squash" "$api_merge -f commit_title=merge_method=squash" \
+                 "$api_merge -f merge_method=squash --hostname github.example.com" \
+                 "GH_REPO=o/r gh api -X PUT repos/{owner}/{repo}/pulls/12/merge -f merge_method=squash" \
+                 "bash -c '$api_merge -f merge_method=squash'" \
+                 "$api_merge -f merge_method=squash && git merge x" \
+                 "$api_merge -f merge_method=squash && gh pr merge 13 --squash" \
+                 "gh api -XPUT repos/o/r/pulls/12/merge" "gh api -X=PUT repos/o/r/pulls/12/merge" "gh api -iXPUT repos/o/r/pulls/12/merge" \
+                 "gh api --method=PUT repos/o/r/pulls/12/merge" "gh api --method put repos/o/r/pulls/12/merge" \
+                 "gh api repos/o/r/pulls/12/merge -X Put" "gh api /repos/o/r/pulls/12/merge -XPUT" \
+                 "gh api -H 'Accept: x' -X PUT repos/o/r/pulls/12/merge" \
+                 "gh api -X PUT repos/{owner}/{repo}/pulls/12/merge" "gh api -X PUT https://api.github.com/repos/o/r/pulls/12/merge" \
+                 'gh api -X PUT "repos/$REPO/pulls/$NUMBER/merge"' \
+                 'gh api -X PUT repos/$(gh repo view --json nameWithOwner -q .nameWithOwner)/pulls/12/merge' \
+                 'gh api repos/o/r/pulls/12/merge -f sha=$(git rev-parse HEAD) -X PUT' \
+                 "$api_merge -f commit_title=\$'it\\'s done'" \
+                 "gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: \"x\", mergeMethod: SQUASH}) { clientMutationId } }'" \
+                 "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {pullRequestId: \"x\", mergeMethod: SQUASH}) { clientMutationId } }'" \
+                 "Q='mutation { mergePullRequest }'; gh api graphql -f query=\"\$Q\"" \
+                 "gh api https://api.github.com/graphql -f query='mutation { mergePullRequest }'" "$heredoc_mutation" \
+                 "gh api repos/o/r/git/refs -f ref=refs/tags/1.0.0 -f sha=abc" \
+                 "gh api -X POST /repos/{owner}/{repo}/git/refs --field=ref=refs/tags/1.0.0" \
+                 "gh api repos/o/r/git/refs --input ref.json" "gh api repos/o/r/git/refs -f ref=\$REF" \
+                 "gh api repos/o/r/git/tags -f tag=1.0.0" "gh api --method=post repos/o/r/git/tags" \
+                 "gh api repos/o/r/releases -f tag_name=1.0.0" "gh api repos/o/r/releases -F draft=true" \
+                 "gh api repos/o/r/releases --field tag_name=1.0.0" "gh api repos/o/r/releases --raw-field tag_name=1.0.0" \
+                 "gh api --input release.json repos/o/r/releases" "gh api https://api.github.com/repos/o/r/releases -XPOST" \
+                 "gh api repos/o/r/releases -f merge_method=squash"; do
+    assert_eq "deny" "$(decision "$sandbox/$name" "$command")" "$name: denies $command"
+  done
+  for command in "gh api repos/o/r/releases" "gh api repos/o/r/releases/latest" "gh api repos/o/r/pulls/12/merge" \
+                 "gh api repos/o/r/git/refs" "gh api repos/o/r/git/refs/tags" "gh api repos/o/r/pulls/12 --jq .state" \
+                 "gh api -X GET repos/o/r/releases -f per_page=5" "gh api repos/o/r/releases --method=get -F per_page=5" \
+                 "gh api repos/o/r/pulls -f title=x -f head=x -f base=develop" "gh api -X POST repos/o/r/pulls --input pull.json" \
+                 "gh api repos/o/r/issues/12/comments -f body='repos/o/r/pulls/12/merge'" \
+                 "gh api repos/o/r/pulls/12/comments/3/replies -f body=done" \
+                 "gh api repos/o/r/issues/12/labels -f 'labels[]=bug'" "gh api repos/o/r/issues -f title=releases" \
+                 "gh api -X PUT repos/o/r/contents/pulls/12/merge -f message=x" \
+                 "gh api repos/o/r/git/refs -f ref=refs/heads/x -f sha=abc" "gh api repos/o/r/releases/generate-notes -f tag_name=1.0.0" \
+                 "gh api graphql -f query='query { viewer { login } }'" \
+                 "gh api graphql -f query='mutation { resolveReviewThread(input: {threadId: \"x\"}) { clientMutationId } }'" \
+                 "gh api --help" "cd $sandbox/plain && $api_merge"; do
+    assert_eq "" "$(run "$sandbox/$name" "$command")" "$name: silent for $command"
+  done
+  bypass=GFLOW_BYPASS=1
+  [ "$name" = sflow ] && bypass=SFLOW_BYPASS=1
+  for command in "$api_merge" "$api_auto_merge" "gh api graphql -f query='mutation { mergePullRequest }'" \
+                 "gh api repos/o/r/git/tags -f tag=1.0.0" "gh api repos/o/r/releases -f tag_name=1.0.0"; do
+    assert_eq "ask" "$(decision "$sandbox/$name" "$bypass $command")" "$name: a bypass asks the user for $command"
+  done
+done
+assert_eq "" "$(run "$sandbox/plain" "$api_merge")" "a normal repo is silent for gh api"
+
 assert_eq "Bash" "$(jq -r '.hooks.PreToolUse[] | select(.hooks[0].command | test("flow-guard")) | .matcher' "$repo/hooks/hooks.json")" "hooks.json registers the guard for Bash"
 
 finish

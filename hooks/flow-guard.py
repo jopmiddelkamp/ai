@@ -16,6 +16,13 @@ Decision:
   `.gflow/config` -> no output, when it is the only lifecycle command on the line.
   `is_plain_squash_merge` holds the accepted form. Every other form gets the decisions above.
 
+`gh api` counts as a lifecycle command when it does one of these:
+- PUT on `.../pulls/<number>/merge` or `.../pulls/<number>/ccr/auto_merge` (the automatic merge of a
+  cloud session). `is_api_squash_merge` holds the form that the squash merge switch accepts.
+- `graphql` with `mergePullRequest` or `enablePullRequestAutoMerge`. The switch never allows this.
+- POST on `.../git/tags`, or on `.../git/refs` unless the command shows a ref that is not a tag.
+- POST on `.../releases`.
+
 It allows `git branch -d`: a merged work branch stays behind locally after `gflow finish`.
 """
 import io
@@ -48,6 +55,15 @@ SQUASH_MERGE_SWITCH = "guard-allow-squash-merge"
 MERGE_OPTIONS_WITH_VALUE = {"-t", "--subject", "-b", "--body", "-F", "--body-file",
                             "-A", "--author-email", "--match-head-commit"}
 MERGE_FLAGS = {"--auto", "--disable-auto", "--delete-branch", "-d"}
+API_FIELD_OPTIONS = {"-f", "--raw-field", "-F", "--field"}
+API_METHOD_OPTIONS = {"-X", "--method"}
+API_OPTIONS_WITH_VALUE = API_FIELD_OPTIONS | API_METHOD_OPTIONS | {
+    "--input", "--hostname", "-H", "--header", "-q", "--jq", "-t", "--template", "-p", "--preview", "--cache"}
+# `--input` hides the merge method, and `--hostname` names another server.
+API_SQUASH_MERGE_OPTIONS = (API_OPTIONS_WITH_VALUE - {"--input", "--hostname"}) | {
+    "-i", "--include", "--silent", "--verbose"}
+API_MERGE_PATH = re.compile(r"(^|/)pulls/[^/]+/(merge|ccr/auto_merge)$")
+GRAPHQL_MERGE = re.compile(r"\b(mergePullRequest|enablePullRequestAutoMerge)\b")
 # These variables make gh or git use another repository than the folder shows.
 REPOSITORY_VARIABLES = re.compile(r"\b(GH_REPO|GH_HOST|GIT_DIR|GIT_WORK_TREE)\b")
 VERSION_TAG = re.compile(r"^v?\d+\.\d+\.\d+")
@@ -59,9 +75,25 @@ class Violation(NamedTuple):
     is_folder_known: bool
 
 
+class ApiCall(NamedTuple):
+    method: str
+    address: str
+    fields: list
+    options: set
+
+
 def strip_heredocs(command):
     """Remove heredoc bodies: they are data (commit messages, files), not commands."""
     return re.sub(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|$)", "\n", command, flags=re.S)
+
+
+def without_substitutions(command):
+    """`command` with each `$(...)` replaced by a variable, so the words around it stay together."""
+    command = strip_heredocs(command)
+    replacements = 1
+    while replacements:
+        command, replacements = re.subn(r"\$\([^()]*\)", "$SUBSTITUTION", command)
+    return command
 
 
 class ScriptStream(io.StringIO):
@@ -138,6 +170,72 @@ def az_violation(args):
     return None
 
 
+def options_and_positionals(args):
+    """Split the arguments of `gh api` into (option, value) pairs and the other words."""
+    options, positionals = [], []
+    remaining = iter(args)
+    for word in remaining:
+        if word.startswith("--"):
+            name, equals_sign, value = word.partition("=")
+        else:
+            # Short options can share one word: `-iXPUT` is `-i -X PUT`.
+            group = re.match(r"^-(i*)([A-Za-z]?)(=?)(.*)$", word, flags=re.S)
+            if not group:
+                positionals.append(word)
+                continue
+            if group.group(1):
+                options.append(("-i", ""))
+            if not group.group(2):
+                continue
+            name, value = "-" + group.group(2), group.group(4)
+            equals_sign = group.group(3) or value
+        if name in API_OPTIONS_WITH_VALUE and not equals_sign:
+            value = next(remaining, "")
+        options.append((name, value))
+    return options, positionals
+
+
+def parse_api_call(args):
+    """The request that `gh api` sends for `args`."""
+    options, positionals = options_and_positionals(args)
+    names = {name for name, _ in options}
+    methods = [value.upper() for name, value in options if name in API_METHOD_OPTIONS]
+    has_body = bool(names & API_FIELD_OPTIONS) or "--input" in names
+    default_method = "POST" if has_body else "GET"
+    return ApiCall(
+        method=methods[-1] if methods else default_method,
+        address=positionals[0] if positionals else "",
+        fields=[value.partition("=")[::2] for name, value in options if name in API_FIELD_OPTIONS],
+        options=names,
+    )
+
+
+def may_create_tag(call):
+    """True for a POST on git/refs, unless the command shows a ref that is not a tag."""
+    # With --input, gh sends the fields in the address and the ref comes from the file.
+    refs = [] if "--input" in call.options else [value for name, value in call.fields if name == "ref"]
+    return not refs or any(not re.match(r"refs/(?!tags/)\w+/", ref) for ref in refs)
+
+
+def api_violation(args, script):
+    """`script` is the raw command line: a GraphQL query can stand in a heredoc or a variable."""
+    call = parse_api_call(args)
+    path = call.address.partition("?")[0].rstrip("/")
+    if re.search(r"(^|/)graphql$", path):
+        return "gh api graphql (merge a pull request)" if GRAPHQL_MERGE.search(script) else None
+    # Below /contents/ the rest of the path is the name of a file.
+    if "/contents/" in path:
+        return None
+    if call.method == "PUT" and API_MERGE_PATH.search(path):
+        return "gh api (merge a pull request)"
+    if call.method != "POST":
+        return None
+    creates_tag = path.endswith("/git/tags") or (path.endswith("/git/refs") and may_create_tag(call))
+    if creates_tag:
+        return "gh api (create a tag)"
+    return "gh api (create a release)" if path.endswith("/releases") else None
+
+
 def git_violation(sub, args):
     # Help text and dry runs change nothing.
     if "--help" in args or (sub == "push" and ("--dry-run" in args or "n" in short_flags(args))):
@@ -210,14 +308,19 @@ def without_redirections(words):
     return kept
 
 
+def command_words(words):
+    """`words` without shell keywords, assignments and redirections."""
+    while words and (words[0] in SHELL_KEYWORDS or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[0])):
+        words = words[1:]
+    return without_redirections(words)
+
+
 def is_plain_squash_merge(words):
     """True for `gh pr merge <number> --squash` with only options that are known to be harmless.
 
     `words` are the words before variables are filled in: a variable can hide an option.
     """
-    while words and (words[0] in SHELL_KEYWORDS or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[0])):
-        words = words[1:]
-    words = without_redirections(words)
+    words = command_words(words)
     has_hidden_text = any(re.search(r"[$`]", word) for word in words)
     if words[:3] != ["gh", "pr", "merge"] or has_hidden_text:
         return False
@@ -239,8 +342,33 @@ def is_plain_squash_merge(words):
     return is_squash and has_one_number
 
 
-def violation(words, base, depth=0):
-    """The Violation in `words`, or None. `base` is the directory the command runs in."""
+def is_api_squash_merge(words, variables):
+    """True for a pull request merge through `gh api` that itself says `merge_method=squash`.
+
+    `words` are the words before `variables` are filled in. A variable may hold a part of the address
+    or a value such as the commit, but never the merge method or an extra option.
+    """
+    words = command_words(words)
+    filled_words = [fill_in(word, variables) for word in words]
+    has_hidden_text = any(re.search(r"[$`]", word) for word in filled_words)
+    # The shell splits an unquoted variable at its spaces, and that can add an option.
+    has_split_variable = any(filled != word and re.search(r"\s", filled)
+                             for word, filled in zip(words, filled_words))
+    if words[:2] != ["gh", "api"] or has_hidden_text or has_split_variable:
+        return False
+
+    call = parse_api_call(filled_words[2:])
+    written_fields = parse_api_call(words[2:]).fields
+    merge_methods = {value for name, value in written_fields if name == "merge_method"}
+    is_merge_address = API_MERGE_PATH.search(call.address) is not None
+    return is_merge_address and merge_methods == {"squash"} and call.options <= API_SQUASH_MERGE_OPTIONS
+
+
+def violation(words, base, script, depth=0):
+    """The Violation in `words`, or None. `base` is the directory the command runs in.
+
+    `script` is the raw command line that holds `words`.
+    """
     # Skip leading VAR=value assignments.
     while words and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[0]):
         words = words[1:]
@@ -250,11 +378,11 @@ def violation(words, base, depth=0):
     rest = words[1:]
 
     if name in SHELL_KEYWORDS:
-        return violation(rest, base, depth)
+        return violation(rest, base, script, depth)
     if name in WRAPPERS:
         while rest and rest[0].startswith("-"):
             rest = rest[1:]
-        return violation(rest, base, depth)
+        return violation(rest, base, script, depth)
     if name in SHELLS and depth < 2:
         # Matches -c, and option groups such as -lc.
         script_at = next((i + 1 for i, a in enumerate(rest) if re.match(r"^-[a-z]*c$", a)), len(rest))
@@ -273,6 +401,8 @@ def violation(words, base, depth=0):
             found = git_violation(rest[i], rest[i + 1:])
     elif name in ("gh", "az") and ("--help" in rest or "-h" in rest):
         found = None
+    elif name == "gh" and rest[:1] == ["api"]:
+        found = api_violation(without_redirections(rest[1:]), script)
     elif name == "gh":
         positional = [a for a in without_option(rest, ("-R", "--repo")) if not a.startswith("-")]
         if positional[:2] in (["pr", "create"], ["pr", "merge"], ["release", "create"]):
@@ -294,7 +424,9 @@ def first_violation(command, base, depth=0):
         coarse = re.search(r"\bgit\b[^\n;|&]*\stag\s+-[adsf]\b"
                            r"|\bgit\b[^\n;|&]*\smerge(?![-\w])(?!\s+--(abort|continue|quit))"
                            r"|\bgit\b[^\n;|&]*\s(checkout\s+-[bB]|switch\s+-[cC])\b"
-                           r"|\bgh\s+pr\s+(create|merge)\b", command)
+                           r"|\bgh\s+pr\s+(create|merge)\b"
+                           r"|\bgh\s+api\b(?=[^\n;|&]*\b(?i:put)\b)[^\n;|&]*/pulls/[^/\s]+/(merge|ccr/auto_merge)\b"
+                           r"|\bgh\s+api\s+graphql\b[^;|&]*\b(mergePullRequest|enablePullRequestAutoMerge)\b", command)
         if not coarse:
             return None
         moves = re.findall(r"(?:^|[;&|(]\s*)cd\s+(\S+)", command[:coarse.start()])
@@ -325,12 +457,13 @@ def first_violation(command, base, depth=0):
         if {"cd", "pushd", "popd"} & set(words):
             # Forms that this walk does not follow, such as `cd` without a folder.
             is_folder_tracked = False
-        found = violation(words, base, depth)
+        found = violation(words, base, command, depth)
         if not found:
             continue
         if allowed_merge:
             return allowed_merge
-        is_allowed_form = depth == 0 and is_folder_tracked and is_plain_squash_merge(written_words)
+        is_squash_merge = is_plain_squash_merge(written_words) or is_api_squash_merge(written_words, variables)
+        is_allowed_form = depth == 0 and is_folder_tracked and is_squash_merge
         if not (is_allowed_form and allows_squash_merge(base)):
             return found
         allowed_merge = found
@@ -398,7 +531,11 @@ def main():
     command = (payload.get("tool_input") or {}).get("command") or ""
     if not re.search(r"\b(git|gh|az)\b", command):
         return
-    found = first_violation(command, payload.get("cwd") or os.getcwd())
+    directory = payload.get("cwd") or os.getcwd()
+    found = first_violation(command, directory)
+    if not found and re.search(r"\bgh\s+api\b", command):
+        # An unquoted `$(...)` splits a command, which can part the method from the address.
+        found = first_violation(without_substitutions(command), directory)
     if not found:
         return
 
