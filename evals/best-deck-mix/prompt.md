@@ -1,7 +1,7 @@
 ---
-max_turns: 6
-allowed_tools: [Skill]
-tags: [find-best-solution, natural]
+max_turns: 14
+allowed_tools: [Skill, WebSearch, WebFetch]
+tags: [best-solution-rule, natural]
 ---
 
 I generate a deck of 100 AI images for a card game. The deck must hit target shares on several measures at once, for example 38% dark mood, 51% with a person in the image, and a few more like that.

@@ -15,7 +15,7 @@ run() { CLAUDE_PROJECT_DIR="$1" bash "$repo/hooks/session-rules.sh"; }
 
 for place in gflow sflow plain; do
   out=$(run "$sandbox/$place")
-  for text in "Treat all claims as potentially wrong" "Before you finish a branch" "/code-review medium" "ai:get-second-opinion" "No outside check" "bug fixes included" "**Outside check:**"; do
+  for text in "Treat all claims as potentially wrong" "always search the web" "Before you finish a branch" "/code-review medium" "ai:get-second-opinion" "No outside check" "bug fixes included" "**Outside check:**"; do
     assert_contains "$out" "$text" "$place: the rule names $text"
   done
 done
@@ -26,7 +26,7 @@ for flow in gflow sflow; do
 done
 assert_eq "" "$(run "$sandbox/plain" | grep -E '# Work branch|flow start')" "a normal repo gets no branch rule"
 assert_contains "$(run "$sandbox")" "ai:get-second-opinion" "a folder without git gets the rule"
-assert_eq "true" "$([ "$(run "$sandbox/gflow" | wc -w)" -lt 580 ] && echo true)" "the rules stay under 580 words"
+assert_eq "true" "$([ "$(run "$sandbox/gflow" | wc -w)" -lt 600 ] && echo true)" "the rules stay under 600 words"
 
 assert_contains "$(run "$sandbox/plain")" "The check uses one model" "the check uses one model"
 assert_contains "$(run "$sandbox/plain")" "Claude in a fresh session" "the rule names Claude as a choice"

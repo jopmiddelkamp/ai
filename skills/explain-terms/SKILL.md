@@ -1,6 +1,6 @@
 ---
 name: explain-terms
-description: "Explains the terms in the last answer that the user may not know, one plain sentence each. Use when the user does not know a word or concept from the last answer: '/explain-terms', 'what does X mean', 'what is a X', 'explain the terms', 'too much jargon', 'I don't know these words'. Not for re-explaining the whole answer; simplify-last-answer covers that."
+description: "Explains the terms in the last answer that the user may not know, one plain sentence each. Use when the user does not know a word or concept from the last answer: '/explain-terms', 'what does X mean', 'what is a X', 'explain the terms', 'too much jargon', 'I don't know these words'. Not for re-explaining the whole answer; /wait-what covers that."
 metadata:
   optimized-for: "Claude Opus 5.6"
   optimized-on: "2026-12-24"

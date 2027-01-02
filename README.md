@@ -61,6 +61,7 @@ bash scripts/check-secrets.sh  # is anything leaking
 bash scripts/tests/run.sh    # run every test
 bash scripts/web-prefs.sh    # copy the output style for claude.ai
 bash scripts/eval-with-plugins.sh 'prcs-*' humanizer@humanizer -- --runs 3  # evals that need another plugin
+claude plugin eval . --case 'best-*' --allow-tools WebSearch WebFetch  # evals of the web search rule
 ```
 
 ## Outside models and Matt Pocock's skills
@@ -69,6 +70,8 @@ The [mattpocock-skills](https://github.com/mattpocock/skills) plugin holds the b
 
 - **An outside check.** Before a design is approved, and before a change to security, money, keys or data migrations, Claude asks which check you want. You pick `ai:get-second-opinion` (one check by one model: Codex by default, or Gemini, or Claude in a fresh session) or none.
 - **Your own git flow.** In a repo with a `.gflow/` or `.sflow/` folder, hooks block raw branch commands and new worktrees made outside gflow or sflow. They also block the git steps of the Superpowers plugin, for when you turn it on. gflow or sflow makes, merges and finishes every branch.
+
+A scheduled task runs [check-matt-overlap](skills/check-matt-overlap/SKILL.md) every month. It compares both plugins, puts small fixes on a local branch, and proposes the rest.
 
 The `ai:get-second-opinion` skill also works without that plugin. It calls the model through [ask.sh](skills/get-second-opinion/ask.sh), which sends only the named files and stops on a possible secret.
 

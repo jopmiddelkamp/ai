@@ -9,31 +9,24 @@ are not symlinked into `~/.claude/skills`.
 
 | Name | Source | In repo |
 |---|---|---|
-| `find-best-solution` | own | yes, `skills/find-best-solution` |
-| `simplify-last-answer` | own | yes, `skills/simplify-last-answer` |
 | `explain-terms` | own | yes, `skills/explain-terms` |
 | `explain-with-video` | own | yes, `skills/explain-with-video` |
-| `interview-for-task-brief` | own | yes, `skills/interview-for-task-brief` |
 | `write-review-comment` | own | yes, `skills/write-review-comment` |
 | `research-with-sources` | own | yes, `skills/research-with-sources` |
 | `coach-business` | own | yes, `skills/coach-business` |
 | `audit-agent-setup` | own | yes, `skills/audit-agent-setup` |
 | `check-compliance` | own | yes, `skills/check-compliance` |
-| `compare-code-approaches` | own | yes, `skills/compare-code-approaches` |
 | `deepen-prompt` | own | yes, `skills/deepen-prompt` |
-| `handle-duplicate-logic` | own | yes, `skills/handle-duplicate-logic` |
-| `teach-topic` | own | yes, `skills/teach-topic` |
 | `secure-code` | own | yes, `skills/secure-code` |
 | `choose-plugins` | own | yes, `skills/choose-plugins` |
-| `complete-pull-request` | own | yes, `skills/complete-pull-request` |
 | `address-review-comments` | own | yes, `skills/address-review-comments` |
 | `reply-to-review-comments` | own | yes, `skills/reply-to-review-comments` |
-| `design-classes` | own | yes, `skills/design-classes` |
 | `write-readable-code` | own | yes, `skills/write-readable-code` |
 | `get-second-opinion` | own | yes, `skills/get-second-opinion` |
 | `run-codex-cli` | own | yes, `skills/run-codex-cli` |
 | `run-antigravity-cli` | own | yes, `skills/run-antigravity-cli` |
 | `update-agent-clis` | own | yes, `skills/update-agent-clis` |
+| `check-matt-overlap` | own | yes, `skills/check-matt-overlap` |
 
 Removed on 2026-09-10: `sync-upstream` and `sync-mcp` (nothing is copied from
 other repos any more; other people's skills are plugins) and
@@ -47,6 +40,15 @@ only outside check).
 Removed on 2026-12-29: `keep-code-simple` (Claude Code's built-in `/simplify`
 replaces it).
 
+Removed on 2026-12-30, because `mattpocock-skills` covers them:
+`design-classes` (`codebase-design`), `handle-duplicate-logic` (`code-review`),
+`interview-for-task-brief` (`grilling`), `teach-topic` (`/teach`),
+`simplify-last-answer` (`/wait-what`), `complete-pull-request` with its hook
+`pr-created.sh` (`pr`) and `compare-code-approaches` (`codebase-design`).
+
+Replaced on 2026-12-30: `find-best-solution` is now a short always-on rule in
+`hooks/session-rules.sh`.
+
 ## Output styles
 
 | Name | File | In repo |
@@ -56,7 +58,7 @@ replaces it).
 ## Slash commands
 
 None. `commands/bro.md` was removed on 2026-10-07. The
-`simplify-last-answer` skill replaces it.
+`/wait-what` skill from `mattpocock-skills` replaces it.
 
 ## MCP servers
 

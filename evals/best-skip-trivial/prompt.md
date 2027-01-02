@@ -1,7 +1,7 @@
 ---
-max_turns: 4
-allowed_tools: [Skill]
-tags: [find-best-solution, negative]
+max_turns: 14
+allowed_tools: [Skill, WebSearch, WebFetch]
+tags: [best-solution-rule, negative]
 ---
 
 Rename `cnt` to `count` in this function and give me the result:

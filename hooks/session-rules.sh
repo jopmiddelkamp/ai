@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SessionStart hook: give Claude the user's always-on rules (factuality, checks
-# before a branch is finished, outside check), and in a repo that uses gflow or
+# before a branch is finished, best solution, outside check), and in a repo that uses gflow or
 # sflow also the rule for the work branch.
 # Why every session: Claude can fix a security bug without loading any
 # skill, so a hook on skills misses that work.
@@ -11,6 +11,11 @@ cat <<'RULE'
 
 - Treat all claims as potentially wrong, the user's and yours. Challenge them with evidence.
 - If you cannot verify something, say so. Do not guess.
+
+# Best solution (the user's rule, from the ai plugin)
+
+- Before you recommend a fix, design, tool or approach, always search the web for current best practices and for solutions you do not know yet. Weigh them against your own idea and pick what fits this job best.
+- Skip the search only when there is one obvious way, such as a rename or a typo.
 
 # Before you finish a branch (the user's rule, from the ai plugin)
 

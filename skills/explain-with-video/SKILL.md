@@ -1,6 +1,6 @@
 ---
 name: explain-with-video
-description: "Use when the user wants an explanation as a video or animation instead of text, about anything the conversation is on: a problem, a bug, a design, a decision, or an idea. Triggers on '/explain-with-video', 'make a video of this', 'show me this in a video', 'explain it with an animation', 'I need to see it', and on Dutch requests such as 'maak hier een video van' or 'leg het uit in een filmpje'. Not for a shorter or simpler text (simplify-last-answer), a single static diagram, a promo or intro video, or video features in the user's own app."
+description: "Use when the user wants an explanation as a video or animation instead of text, about anything the conversation is on: a problem, a bug, a design, a decision, or an idea. Triggers on '/explain-with-video', 'make a video of this', 'show me this in a video', 'explain it with an animation', 'I need to see it', and on Dutch requests such as 'maak hier een video van' or 'leg het uit in een filmpje'. Not for a shorter or simpler text (/wait-what), a single static diagram, a promo or intro video, or video features in the user's own app."
 metadata:
   optimized-for: "Claude Opus 5.6"
   optimized-on: "2026-12-24"
