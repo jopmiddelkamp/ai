@@ -12,6 +12,9 @@ Decision:
 - lifecycle command in a folder named by a variable -> ask, because the repository is unknown.
   A variable that the same command sets to a plain value is filled in. From outside a flow
   repository an unknown folder stays silent, or every normal repository would get questions.
+- `gh pr merge <number> --squash` in a gflow repository with `guard-allow-squash-merge=true` in
+  `.gflow/config` -> no output, when it is the only lifecycle command on the line.
+  `is_plain_squash_merge` holds the accepted form. Every other form gets the decisions above.
 
 It allows `git branch -d`: a merged work branch stays behind locally after `gflow finish`.
 """
@@ -39,6 +42,14 @@ BRANCH_SETTING_FLAGS = ("-u", "--set-upstream-to", "--unset-upstream", "--edit-d
 BRANCH_LOCAL_DELETE_FLAGS = ("-d", "-D", "--delete")
 BRANCH_OPTIONS_WITH_VALUE = ("-u", "--set-upstream-to", "--sort", "--format", "--contains",
                              "--no-contains", "--merged", "--no-merged", "--points-at")
+
+# gflow ignores keys it does not know in this file, except keys that start with `hook-`.
+SQUASH_MERGE_SWITCH = "guard-allow-squash-merge"
+MERGE_OPTIONS_WITH_VALUE = {"-t", "--subject", "-b", "--body", "-F", "--body-file",
+                            "-A", "--author-email", "--match-head-commit"}
+MERGE_FLAGS = {"--auto", "--disable-auto", "--delete-branch", "-d"}
+# These variables make gh or git use another repository than the folder shows.
+REPOSITORY_VARIABLES = re.compile(r"\b(GH_REPO|GH_HOST|GIT_DIR|GIT_WORK_TREE)\b")
 VERSION_TAG = re.compile(r"^v?\d+\.\d+\.\d+")
 
 
@@ -180,6 +191,54 @@ def git_violation(sub, args):
     return None
 
 
+def without_redirections(words):
+    """`words` without redirections such as `2>&1` and `> file`."""
+    kept, skip = [], False
+    for position, word in enumerate(words):
+        if skip:
+            skip = False
+            continue
+        is_operator = set(word) <= set("<>&") and bool(set(word) & set("<>"))
+        target = words[position + 1] if position + 1 < len(words) else ""
+        # The lexer drops quotes, so a quoted ">" looks the same. Never hide an option behind it.
+        if not is_operator or target.startswith("-"):
+            kept.append(word)
+            continue
+        skip = True
+        if kept and kept[-1] in ("1", "2"):
+            kept.pop()
+    return kept
+
+
+def is_plain_squash_merge(words):
+    """True for `gh pr merge <number> --squash` with only options that are known to be harmless.
+
+    `words` are the words before variables are filled in: a variable can hide an option.
+    """
+    while words and (words[0] in SHELL_KEYWORDS or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[0])):
+        words = words[1:]
+    words = without_redirections(words)
+    has_hidden_text = any(re.search(r"[$`]", word) for word in words)
+    if words[:3] != ["gh", "pr", "merge"] or has_hidden_text:
+        return False
+
+    is_squash = False
+    pull_requests = []
+    remaining = iter(words[3:])
+    for word in remaining:
+        name, equals_sign, _ = word.partition("=")
+        if word in MERGE_OPTIONS_WITH_VALUE:
+            next(remaining, None)
+        elif word == "--squash" or re.fullmatch(r"-d*s[sd]*", word):
+            is_squash = True
+        elif not word.startswith("-"):
+            pull_requests.append(word)
+        elif word not in MERGE_FLAGS and not (equals_sign and name in MERGE_OPTIONS_WITH_VALUE):
+            return False
+    has_one_number = len(pull_requests) == 1 and re.fullmatch(r"[0-9]+", pull_requests[0]) is not None
+    return is_squash and has_one_number
+
+
 def violation(words, base, depth=0):
     """The Violation in `words`, or None. `base` is the directory the command runs in."""
     # Skip leading VAR=value assignments.
@@ -224,7 +283,10 @@ def violation(words, base, depth=0):
 
 
 def first_violation(command, base, depth=0):
-    """Walk the command line. `cd <dir>` moves the directory for the commands after it."""
+    """Walk the command line. `cd <dir>` moves the directory for the commands after it.
+
+    An allowed squash merge is no violation, unless the line holds a second violation.
+    """
     try:
         parts = segments(command)
     except ValueError:
@@ -242,6 +304,8 @@ def first_violation(command, base, depth=0):
         return violation_in(base, coarse.group(0).strip())
     outer_folders = []
     variables = {}
+    allowed_merge = None
+    is_folder_tracked = not REPOSITORY_VARIABLES.search(command)
     for words in parts:
         if words == ["("]:
             outer_folders.append(base)
@@ -250,6 +314,7 @@ def first_violation(command, base, depth=0):
             # A `cd` inside parentheses ends with them.
             base = outer_folders.pop() if outer_folders else base
             continue
+        written_words = words
         words = [fill_in(word, variables) for word in words]
         variables.update(assignments(words))
         while words and words[0] in SHELL_KEYWORDS:
@@ -257,9 +322,18 @@ def first_violation(command, base, depth=0):
         if words[:1] == ["cd"] and len(words) > 1:
             base = os.path.join(base, os.path.expanduser(words[1]))
             continue
+        if {"cd", "pushd", "popd"} & set(words):
+            # Forms that this walk does not follow, such as `cd` without a folder.
+            is_folder_tracked = False
         found = violation(words, base, depth)
-        if found:
+        if not found:
+            continue
+        if allowed_merge:
+            return allowed_merge
+        is_allowed_form = depth == 0 and is_folder_tracked and is_plain_squash_merge(written_words)
+        if not (is_allowed_form and allows_squash_merge(base)):
             return found
+        allowed_merge = found
     return None
 
 
@@ -292,6 +366,21 @@ def flow_of_repo(directory):
     if not top:
         return None
     return next((flow for flow in FLOWS if os.path.isdir(os.path.join(top, f".{flow}"))), None)
+
+
+def allows_squash_merge(directory):
+    """True when `directory` exists in a gflow repository that switches the exception on."""
+    # A folder that does not exist is one the guard misread, such as `cd -`.
+    if not os.path.isdir(directory) or flow_of_repo(directory) != "gflow":
+        return False
+    try:
+        with open(os.path.join(git_top_level(directory), ".gflow", "config"), encoding="utf-8") as config:
+            lines = config.read().splitlines()
+    except (OSError, UnicodeDecodeError):
+        return False
+    settings = [line.partition("=") for line in lines if not line.lstrip().startswith("#")]
+    values = [value.strip() for key, _, value in settings if key.strip() == SQUASH_MERGE_SWITCH]
+    return values[-1:] == ["true"]
 
 
 def violation_in(directory, command):

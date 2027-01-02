@@ -48,6 +48,64 @@ assert_eq "" "$(run "$sandbox/gflow" "cd $sandbox/plain && git merge x")" "cd to
 assert_eq "deny" "$(decision "$sandbox/plain" "W=$sandbox/sflow; git -C \$W merge x")" "a variable set in the same command is filled in"
 assert_eq "" "$(run "$sandbox/plain" 'git -C "$W" merge x')" "an unknown folder stays silent outside a flow repo"
 assert_eq "deny" "$(decision "$sandbox/plain" "cd $sandbox/sflow && git merge x")" "cd to an sflow repo is denied"
+# The squash merge exception: one key in .gflow/config switches it on.
+for name in squash squash-off squash-local sflow-squash; do git init -q "$sandbox/$name"; done
+mkdir "$sandbox/squash/.gflow" "$sandbox/squash/src" "$sandbox/squash-off/.gflow" "$sandbox/squash-local/.gflow" "$sandbox/sflow-squash/.sflow"
+switch="guard-allow-squash-merge=true"
+printf 'mode=protected\n%s\n' "$switch" >"$sandbox/squash/.gflow/config"
+printf 'mode=protected\n' >"$sandbox/squash-off/.gflow/config"
+printf 'mode=protected\n' >"$sandbox/squash-local/.gflow/config"
+echo "$switch" >"$sandbox/squash-local/.gflow/config.local"
+echo "$switch" >"$sandbox/sflow-squash/.sflow/config"
+
+for command in "gh pr merge 12 --squash" "gh pr merge 12 -s" "gh pr merge --squash 12" "gh pr merge 12 -sd" "gh pr merge 12 -s -d" \
+               "if true; then gh pr merge 12 --squash; fi" \
+               "gh pr merge 12 --squash --auto --delete-branch" "gh pr merge 12 --squash --subject 'fix: x' --body=done" \
+               "gh pr merge 12 --squash --body '--admin'" "gh pr merge 12 --squash 2>&1 | tail -5" \
+               "gh pr merge 12 --squash >/dev/null" "gh pr checks 12 && gh pr merge 12 --squash && git pull" \
+               "git fetch && git rebase origin/develop && gh pr merge 12 --squash" \
+               "gh pr merge 12 --squash && git -C $sandbox/plain merge x" "cd src && gh pr merge 12 --squash" \
+               "W=$sandbox/squash; cd \$W && gh pr merge 12 --squash"; do
+  assert_eq "" "$(run "$sandbox/squash" "$command")" "switch on: silent for $command"
+done
+for command in "gh pr merge 12 --squash" "gh pr merge 12 -s"; do
+  for name in squash-off squash-local sflow-squash gflow sflow; do
+    assert_eq "deny" "$(decision "$sandbox/$name" "$command")" "switch off ($name): denies $command"
+  done
+done
+
+for name in squash squash-off; do
+  for command in "gh pr merge 12" "gh pr merge --squash" "gh pr merge my-branch --squash" "gh pr merge 12 --squash=false" \
+                 "gh pr merge 12 --squash --admin" "gh pr merge 12 --squash --admin=true" \
+                 "gh pr merge 12 --merge" "gh pr merge 12 -m" "gh pr merge 12 --squash --merge" "gh pr merge 12 -sm" \
+                 "gh pr merge 12 --rebase" "gh pr merge 12 -r" "gh pr merge 12 --squash --rebase" "gh pr merge 12 -sr" \
+                 "gh pr merge 12 --squash -R o/r" "gh pr merge 12 --squash -Ro/r" "gh pr merge 12 --squash --repo o/r" \
+                 "gh pr merge 12 --squash --repo=o/r" "gh -R o/r pr merge 12 --squash" \
+                 "GH_REPO=o/r gh pr merge 12 --squash" "export GH_REPO=o/r; gh pr merge 12 --squash" \
+                 "gh pr merge https://github.com/o/r/pull/12 --squash" \
+                 'gh pr merge 12 --squash $EXTRA' 'gh pr merge 12 --squash --body $TEXT' \
+                 "gh pr merge 12 --squash --body '>' --admin" "echo --admin | xargs gh pr merge 12 --squash" \
+                 "gh pr merge 12 --squash && git merge x" "gh pr merge 12 --squash; git tag 1.0.0" \
+                 "gh pr merge 12 --squash && bash -c 'git switch -c x'" "git switch -c x && gh pr merge 12 --squash" \
+                 "gh pr merge 12 --squash && gh pr create --fill" "gh pr merge 12 --squash && gh pr merge 13 --squash" \
+                 "gh pr merge 12 --squash && git -C $sandbox/sflow merge x" \
+                 "pushd $sandbox/plain && gh pr merge 12 --squash" "cd - && gh pr merge 12 --squash" "cd; gh pr merge 12 --squash" \
+                 "git merge x" "git merge --squash x" "git tag 1.0.0" "git switch -c x" "git checkout -b x" "git branch x" \
+                 "git push --tags" "gh pr create --fill" "gh release create 1.0.0"; do
+    assert_eq "deny" "$(decision "$sandbox/$name" "$command")" "$name: denies $command"
+  done
+  assert_eq "ask" "$(decision "$sandbox/$name" 'cd "$W" && gh pr merge 12 --squash')" "$name: an unknown folder asks the user"
+  assert_eq "ask" "$(decision "$sandbox/$name" "GFLOW_BYPASS=1 gh pr merge 12 --merge")" "$name: a bypass asks the user"
+done
+assert_eq "ask" "$(decision "$sandbox/squash-off" "GFLOW_BYPASS=1 gh pr merge 12 --squash")" "switch off: a bypass of a squash merge asks the user"
+assert_contains "$(run "$sandbox/squash" "gh pr merge 12 --squash && git merge x")" "gh pr merge" "the reason names the first blocked command"
+assert_eq "deny" "$(decision "$sandbox/squash" "cd $sandbox/squash-off && gh pr merge 12 --squash")" "the switch counts for the folder of the command"
+assert_eq "" "$(run "$sandbox/squash-off" "cd $sandbox/squash && gh pr merge 12 --squash")" "cd to a repo with the switch on is silent"
+for config in "guard-allow-squash-merge=false" "guard-allow-squash-merge=yes" "# $switch" $'guard-allow-squash-merge=true\nguard-allow-squash-merge=false'; do
+  echo "$config" >"$sandbox/squash-off/.gflow/config"
+  assert_eq "deny" "$(decision "$sandbox/squash-off" "gh pr merge 12 --squash")" "the switch stays off for: $config"
+done
+
 assert_eq "Bash" "$(jq -r '.hooks.PreToolUse[] | select(.hooks[0].command | test("flow-guard")) | .matcher' "$repo/hooks/hooks.json")" "hooks.json registers the guard for Bash"
 
 finish
